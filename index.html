@@ -35,14 +35,14 @@ main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-column
 #world{position:absolute;inset:0;transform-origin:0 0;background:#17191b center/contain no-repeat}
 #grid{position:absolute;inset:0;pointer-events:none;opacity:.55}
 #grid.square{background-image:linear-gradient(to right,#c9d0d055 1px,transparent 1px),linear-gradient(to bottom,#c9d0d055 1px,transparent 1px);background-size:40px 40px}
-#grid.hex{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='45'%3E%3Cpath d='M13 1 L39 1 L51 22.5 L39 44 L13 44 L1 22.5 Z' fill='none' stroke='%23d9dedb' stroke-opacity='.45' stroke-width='1'/%3E%3C/svg%3E");background-size:52px 45px}
+#grid.hex{background-repeat:no-repeat;background-size:100% 100%}
 .token{position:absolute;width:52px;height:52px;border-radius:50%;border:2px solid #e1c27e;background:#313942;box-shadow:0 3px 12px #000b;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);cursor:grab;user-select:none;z-index:2;overflow:hidden}
 .token img{width:100%;height:100%;object-fit:cover}
 .token .initial{font:bold 20px Georgia;color:white}
 .token.enemy{border-color:#d16b65}
 .token.hero{border-color:#74b8a1}
 .token.selected{outline:3px solid var(--gold);outline-offset:3px}
-.cursor{position:absolute;z-index:5;pointer-events:none;transform:translate(0,0);font-size:11px;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+.cursor{position:absolute;z-index:5;pointer-events:none;font-size:11px;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
 .cursor:before{content:"";display:inline-block;width:11px;height:15px;background:#f0c45f;clip-path:polygon(0 0,100% 70%,55% 78%,35% 100%);margin-right:4px;vertical-align:-3px}
 .token .tag{position:absolute;bottom:-1px;left:0;right:0;background:#000c;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden}
 .boardbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
@@ -57,8 +57,18 @@ main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-column
 .dialog h1{font:25px Georgia;color:var(--gold);margin:0 0 6px}
 .dialog p{color:var(--muted);font-size:13px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#292f34;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;z-index:20;display:none}
-@media(max-width:1050px){main{grid-template-columns:230px minmax(280px,1fr)}main aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.log{height:190px}}
-@media(max-width:700px){header{padding:0 12px}.topright #connection{display:none}main{display:flex;flex-direction:column;padding:9px}#board{height:58vh;min-height:390px}main aside:last-child{display:block}}
+@media(max-width:1050px){
+ main{grid-template-columns:230px minmax(280px,1fr)}
+ main aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ .log{height:190px}
+}
+@media(max-width:700px){
+ header{padding:0 12px}
+ .topright #connection{display:none}
+ main{display:flex;flex-direction:column;padding:9px}
+ #board{height:58vh;min-height:390px}
+ main aside:last-child{display:block}
+}
 </style>
 </head>
 <body>
@@ -194,12 +204,11 @@ main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-column
 </div>
 </div>
 
-<p class="small">Состояние синхронизируется напрямую между браузером мастера и игроками. Мастер должен оставаться онлайн.</p>
+<p class="small">Состояние синхронизируется напрямую между браузерами. Мастер должен оставаться онлайн.</p>
 </section>
 
 <aside class="panel">
 <h2>Броски кубиков</h2>
-
 <div class="dice">
 <button data-die="4">d4</button>
 <button data-die="6">d6</button>
@@ -233,17 +242,14 @@ main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-column
 <h1>Костяной стол</h1>
 <p>Сетевая игра без Supabase и базы данных. Соединение устанавливается напрямую через PeerJS.</p>
 <div class="notice">Для связи используется публичный PeerJS signaling server только для знакомства участников. Карта, броски и состояние лобби передаются между браузерами.</div>
-
 <div class="field">
 <label>Твой ник</label>
 <input id="nickname" maxlength="24" placeholder="Например, Серый маг">
 </div>
-
 <div id="joinArea" class="field">
 <label>Код лобби / ID мастера</label>
 <input id="roomCode" placeholder="Вставь код из ссылки">
 </div>
-
 <button id="createRoom" class="primary" style="width:100%;margin:5px 0">Создать лобби (я мастер)</button>
 <button id="joinRoom" style="width:100%">Подключиться к лобби</button>
 </div>
@@ -253,9 +259,19 @@ main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-column
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-let peer=null, hostConn=null, peers=new Map(), roomId='',nick='',isMaster=false, myPeerId='';
-let state={gridType:'square',gridSize:40,gridOpacity:55,gridOffsetX:0,gridOffsetY:0,mapUrl:'',tokens:[],logs:[],players:[]};
-let selected=null, camera={x:0,y:0,zoom:1}, cursors=new Map(), lastCursor=0;
+let peer=null,hostConn=null,peers=new Map(),roomId='',nick='',isMaster=false,myPeerId='';
+let state={
+ gridType:'square',
+ gridSize:40,
+ gridOpacity:55,
+ gridOffsetX:0,
+ gridOffsetY:0,
+ mapUrl:'',
+ tokens:[],
+ logs:[],
+ players:[]
+};
+let selected=null,camera={x:0,y:0,zoom:1},cursors=new Map(),lastCursor=0;
 
 const $=id=>document.getElementById(id);
 
@@ -273,16 +289,55 @@ function snapshot(){
  return JSON.parse(JSON.stringify(state));
 }
 
+/* Отрисовка поля и правильной гекс-сетки */
 function render(){
- $('grid').className=state.gridType==='none'?'':' '+state.gridType;
+ const grid=$('grid');
+ grid.className=state.gridType==='none'?'':state.gridType;
+ grid.style.opacity=state.gridOpacity/100;
 
- $('grid').style.backgroundSize=state.gridType==='hex'
-  ?`${state.gridSize*1.3}px ${state.gridSize*1.125}px`
-  :`${state.gridSize}px ${state.gridSize}px`;
+ const size=Math.max(10,Number(state.gridSize)||40);
 
- $('grid').style.backgroundPosition=`${state.gridOffsetX||0}px ${state.gridOffsetY||0}px`;
- $('grid').style.opacity=state.gridOpacity/100;
+ if(state.gridType==='hex'){
+  const r=size/2;
+  const h=Math.sqrt(3)*r;
+  const w=$('board').clientWidth||800;
+  const height=$('board').clientHeight||600;
+  const paths=[];
+  const cols=Math.ceil(w/(1.5*r))+3;
+  const rows=Math.ceil(height/h)+3;
 
+  // Каждый второй столбец смещён на половину высоты.
+  // Это создаёт правильную гексагональную мозаику.
+  for(let col=-2;col<cols;col++){
+   const cx=r+col*1.5*r;
+   const offset=(col%2===0?0:h/2);
+
+   for(let row=-2;row<rows;row++){
+    const cy=row*h+offset;
+    const pts=[
+     [cx-r/2,cy-h/2],
+     [cx+r/2,cy-h/2],
+     [cx+r,cy],
+     [cx+r/2,cy+h/2],
+     [cx-r/2,cy+h/2],
+     [cx-r,cy]
+    ];
+    paths.push('M'+pts.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L')+'Z');
+   }
+  }
+
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${height}" viewBox="0 0 ${w} ${height}"><path d="${paths.join(' ')}" fill="none" stroke="#d9dedb" stroke-opacity=".55" stroke-width="1"/></svg>`;
+  grid.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  grid.style.backgroundSize=`${w}px ${height}px`;
+
+ }else if(state.gridType==='square'){
+  grid.style.backgroundImage='linear-gradient(to right,#c9d0d055 1px,transparent 1px),linear-gradient(to bottom,#c9d0d055 1px,transparent 1px)';
+  grid.style.backgroundSize=`${size}px ${size}px`;
+ }else{
+  grid.style.backgroundImage='none';
+ }
+
+ grid.style.backgroundPosition=`${state.gridOffsetX||0}px ${state.gridOffsetY||0}px`;
  $('world').style.backgroundImage=state.mapUrl?`url("${state.mapUrl}")`:'none';
  $('world').style.transform=`translate(${camera.x}px,${camera.y}px) scale(${camera.zoom})`;
 
@@ -292,7 +347,7 @@ function render(){
  $('gridSize').value=state.gridSize;
  $('gridOpacity').value=state.gridOpacity;
 
- $('boardInfo').textContent=`${state.gridType==='hex'?'Гексы':state.gridType==='square'?'Квадраты':'Без сетки'} · ${state.gridSize}px`;
+ $('boardInfo').textContent=`${state.gridType==='hex'?'Гексы':state.gridType==='square'?'Квадраты':'Без сетки'} · ${size}px`;
 
  $('tokens').innerHTML='';
 
@@ -337,20 +392,6 @@ function render(){
  ).join('<br>')||'Пока никого нет';
 }
 
-function broadcast(){
- if(!isMaster)return;
- const msg={type:'state',state:snapshot()};
- for(const c of peers.values())if(c.open)c.send(msg);
-}
-
-function broadcastMsg(msg){
- if(isMaster){
-  for(const c of peers.values())if(c.open)c.send(msg);
- }else{
-  sendToHost(msg);
- }
-}
-
 function renderCursors(){
  $('cursors').innerHTML='';
  for(const [id,c] of cursors){
@@ -375,7 +416,6 @@ function sendCursor(e){
  const now=performance.now();
  if(now-lastCursor<35)return;
  lastCursor=now;
-
  const p=boardPoint(e);
  const msg={
   type:'cursor',
@@ -384,7 +424,6 @@ function sendCursor(e){
   x:p.x/$('board').clientWidth*100,
   y:p.y/$('board').clientHeight*100
  };
-
  cursors.set(myPeerId,msg);
  renderCursors();
  broadcastMsg(msg);
@@ -395,6 +434,20 @@ function update(){
  broadcast();
 }
 
+function broadcast(){
+ if(!isMaster)return;
+ const msg={type:'state',state:snapshot()};
+ for(const c of peers.values())if(c.open)c.send(msg);
+}
+
+function broadcastMsg(msg){
+ if(isMaster){
+  for(const c of peers.values())if(c.open)c.send(msg);
+ }else{
+  sendToHost(msg);
+ }
+}
+
 function sendToHost(msg){
  if(hostConn?.open)hostConn.send(msg);
  else toast('Нет соединения с мастером');
@@ -403,7 +456,6 @@ function sendToHost(msg){
 function addPlayer(id,name){
  if(state.players.some(p=>p.id===id))return;
  state.players.push({id,nick:name,master:false});
- peers.set(id,peers.get(id));
  broadcast();
  render();
 }
@@ -493,8 +545,8 @@ function hostSetup(){
 function joinSetup(id){
  peer=new Peer(undefined,{debug:1});
 
- peer.on('open',id=>{
-  myPeerId=id;
+ peer.on('open',myId=>{
+  myPeerId=myId;
   hostConn=peer.connect(id,{reliable:true});
 
   hostConn.on('open',()=>{
@@ -600,7 +652,7 @@ $('gridOpacity').oninput=e=>{
 ['gridOffsetX','gridOffsetY'].forEach(id=>{
  $(id).onchange=e=>{
   if(isMaster){
-   state[id==='gridOffsetX'?'gridOffsetX':'gridOffsetY']=+e.target.value||0;
+   state[id]=+e.target.value||0;
    update();
   }
  };
@@ -658,9 +710,8 @@ $('addToken').onclick=async()=>{
  const name=$('tokenName').value.trim();
  if(!name)return toast('Укажи имя миниатюры');
 
- let image='';
-
  try{
+  let image='';
   if($('tokenFile').files[0])image=await readImage($('tokenFile').files[0],350);
 
   state.tokens.push({
