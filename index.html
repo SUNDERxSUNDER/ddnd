@@ -56,7 +56,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 .creature-token.selected{outline:3px solid #65a8ff;outline-offset:3px}
 .creature-token img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .creature-token .initial{font:bold 20px Georgia,serif;color:#fff;pointer-events:none}
-.creature-token .token-name{position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.creature-token .token-name{position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:text}
 .remote-cursor{position:absolute;transform:translate(0,0);white-space:nowrap;color:#fff;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
 .remote-cursor:before{content:"";display:inline-block;width:11px;height:15px;margin-right:4px;vertical-align:-3px;background:var(--cursor-color,#f0c45f);clip-path:polygon(0 0,100% 70%,55% 78%,35% 100%)}
 
@@ -96,8 +96,20 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 .inline-size{display:flex;align-items:center;gap:5px}
 .inline-size input{width:68px;text-align:center}
 .inline-size button{width:31px;height:31px;padding:0;font-weight:700}
-.grid-size-line{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid-size-line .field{margin:4px 0}
+.grid-extent-line{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:6px;align-items:center;margin:5px 0 9px}
+.grid-extent-line button{height:34px;padding:0;font-size:18px;font-weight:700}
+.grid-extent-line input{text-align:center;height:34px}
+.grid-opacity-row{display:flex;align-items:center;gap:8px}
+.grid-opacity-row input[type=range]{flex:1;min-width:0}
+.palette-button{width:36px;height:30px;padding:4px;display:grid;place-items:center;flex:none}
+.palette-swatch-indicator{width:20px;height:20px;border:2px solid #fff;border-radius:4px;background:#e1e5e8;box-shadow:0 0 0 1px #000}
+.grid-color-popup{position:fixed;z-index:110;width:220px;padding:11px;background:#20252a;border:1px solid #59616a;border-radius:9px;box-shadow:0 12px 32px #000b}
+.grid-color-popup .palette-title{font-size:12px;color:var(--gold);font-weight:600;margin-bottom:8px}
+.color-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:10px}
+.color-swatch{width:26px;height:26px;padding:0;border:2px solid #ffffff55;border-radius:6px}
+.color-swatch.active{outline:2px solid var(--gold);outline-offset:2px}
+.custom-color-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.custom-color-row input{width:42px;height:30px;padding:2px}
 .player-group{margin:9px 0 4px}
 .player-group-title{font-size:11px;color:var(--gold);padding:4px 2px;border-bottom:1px solid #ffffff18;margin-bottom:4px}
 .creature-row{display:flex;align-items:center;gap:6px;min-height:32px;padding:5px 7px;border-radius:6px;background:#171b1f;border:1px solid transparent;cursor:pointer}
@@ -199,26 +211,38 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
       </div>
       <div id="gridList" class="layer-list"></div>
       <div id="gridControls">
-        <div class="grid-size-line">
-          <div class="field">
-            <label for="gridCols">Колонки</label>
-            <input id="gridCols" type="number" min="1" max="200" value="24">
-          </div>
-          <div class="field">
-            <label for="gridRows">Строки</label>
-            <input id="gridRows" type="number" min="1" max="200" value="18">
-          </div>
+        <label for="gridExtent">Размер сетки (клеток по ширине)</label>
+        <div class="grid-extent-line">
+          <button id="gridMinus" title="Уменьшить сетку на одну клетку">−</button>
+          <input id="gridExtent" type="number" min="1" max="200" value="24" inputmode="numeric">
+          <button id="gridPlus" title="Добавить одну клетку">+</button>
         </div>
-        <div class="row tight">
-          <button id="gridMinus" title="Уменьшить сетку на одну колонку и строку">−</button>
-          <button id="gridPlus" title="Добавить одну колонку и строку">+</button>
-          <button id="gridShow" title="Показать или скрыть сетку">Показать</button>
-        </div>
-        <label for="gridCellSize">Размер клетки (не меняется при расширении сетки)</label>
+        <label for="gridCellSize">Размер клетки (px)</label>
         <input id="gridCellSize" type="number" min="10" max="200" value="50">
-        <label for="gridOpacity">Прозрачность</label>
-        <input id="gridOpacity" type="range" min="0" max="100" value="55">
-        <p class="hint">Изменение количества колонок и строк добавляет клетки, не растягивая существующие. Сетку можно перетаскивать и расширять за уголок.</p>
+        <label for="gridOpacity">Прозрачность и цвет сетки</label>
+        <div class="grid-opacity-row">
+          <input id="gridOpacity" type="range" min="0" max="100" value="55">
+          <button id="gridColorButton" class="palette-button" type="button" title="Выбрать цвет сетки" aria-label="Выбрать цвет сетки"><span id="gridColorSwatch" class="palette-swatch-indicator"></span></button>
+        </div>
+        <p class="hint">Кнопки − и + добавляют или убирают клетки, не меняя размер одной клетки. Сетку можно перемещать и расширять за уголок. Скрытие и тип сетки доступны через контекстное меню.</p>
+      </div>
+      <div id="gridColorPopup" class="grid-color-popup hidden">
+        <div class="palette-title">Цвет сетки</div>
+        <div class="color-swatches">
+          <button type="button" class="color-swatch" data-grid-color="#e1e5e8" style="background:#e1e5e8" aria-label="Светло-серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#ffffff" style="background:#ffffff" aria-label="Белый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#d8ad62" style="background:#d8ad62" aria-label="Золотой"></button>
+          <button type="button" class="color-swatch" data-grid-color="#79b9e8" style="background:#79b9e8" aria-label="Голубой"></button>
+          <button type="button" class="color-swatch" data-grid-color="#78c7a6" style="background:#78c7a6" aria-label="Зелёный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#dd7777" style="background:#dd7777" aria-label="Красный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#a98be5" style="background:#a98be5" aria-label="Фиолетовый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#e6c6a1" style="background:#e6c6a1" aria-label="Песочный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#9ba5b2" style="background:#9ba5b2" aria-label="Серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#f08b43" style="background:#f08b43" aria-label="Оранжевый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#4f5c69" style="background:#4f5c69" aria-label="Тёмно-серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#262b32" style="background:#262b32" aria-label="Почти чёрный"></button>
+        </div>
+        <label class="custom-color-row" for="gridCustomColor">Свой цвет <input id="gridCustomColor" type="color" value="#e1e5e8"></label>
       </div>
     </section>
 
@@ -339,6 +363,7 @@ let nick='';
 let isMaster=false;
 let myPeerId='';
 let selected={type:null,id:null};
+let activeMainTab='environment';
 let camera={x:0,y:0,zoom:1};
 let panning=null;
 let lastCursorAt=0;
@@ -349,7 +374,7 @@ let localPlayerKicked=false;
 const $=id=>document.getElementById(id);
 const state={
   backgrounds:[],
-  grid:{id:'battle-grid',enabled:true,type:'square',x:80,y:80,cols:24,rows:18,cellSize:50,opacity:55},
+  grid:{id:'battle-grid',enabled:true,type:'square',x:80,y:80,cols:24,rows:18,cellSize:50,opacity:55,color:'#e1e5e8'},
   creatures:[],
   logs:[],
   players:[]
@@ -556,7 +581,7 @@ function handlePlayerMessage(message){
 function replaceState(incoming){
   if(!incoming||typeof incoming!=='object')return;
   state.backgrounds=Array.isArray(incoming.backgrounds)?incoming.backgrounds:[];
-  state.grid=incoming.grid&&typeof incoming.grid==='object'?incoming.grid:{...state.grid};
+  state.grid=incoming.grid&&typeof incoming.grid==='object'?{...state.grid,...incoming.grid,color:typeof incoming.grid.color==='string'&&/^#[0-9a-f]{6}$/i.test(incoming.grid.color)?incoming.grid.color:'#e1e5e8'}:{...state.grid};
   state.creatures=Array.isArray(incoming.creatures)?incoming.creatures:[];
   state.logs=Array.isArray(incoming.logs)?incoming.logs:[];
   state.players=Array.isArray(incoming.players)?incoming.players:[];
@@ -569,6 +594,8 @@ function replaceState(incoming){
 function renderAll(){renderBackgrounds();renderGrid();renderCreatures();renderLists();renderDiceLog();updatePlayerList();renderCursors()}
 function renderBackgrounds(){
   const container=$('backgrounds');container.innerHTML='';
+  const canEdit=isMaster&&activeMainTab==='environment';
+  container.style.pointerEvents=canEdit?'auto':'none';
   state.backgrounds.forEach(background=>{
     const element=document.createElement('div');
     element.className='bg-layer'+(selectedIs('background',background.id)?' selected':'');
@@ -581,13 +608,15 @@ function renderBackgrounds(){
       handle.addEventListener('pointerdown',event=>startBackgroundTransform(event,background,'resize'));
       element.append(handle);
     }
-    element.addEventListener('pointerdown',event=>{if(event.target.classList.contains('bg-resize'))return;startBackgroundTransform(event,background,'move')});
-    element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('background',background.id);showBackgroundMenu(event.clientX,event.clientY,background.id)});
+    if(canEdit){
+      element.addEventListener('pointerdown',event=>{if(event.target.classList.contains('bg-resize'))return;startBackgroundTransform(event,background,'move')});
+      element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('background',background.id);showBackgroundMenu(event.clientX,event.clientY,background.id)});
+    }
     container.append(element);
   });
 }
 
-function hexGridSvg(width,height,cellSize){
+function hexGridSvg(width,height,cellSize,color='#e1e5e8'){
   const r=cellSize/2;
   const halfH=Math.sqrt(3)*r/2;
   const rowStep=2*halfH;
@@ -604,7 +633,7 @@ function hexGridSvg(width,height,cellSize){
       paths.push('M'+points.map(point=>point[0].toFixed(2)+' '+point[1].toFixed(2)).join('L')+'Z');
     }
   }
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path d="${paths.join(' ')}" fill="none" stroke="#e1e5e8" stroke-opacity=".62" stroke-width="1"/></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path d="${paths.join(' ')}" fill="none" stroke="${color}" stroke-opacity=".62" stroke-width="1"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
@@ -613,32 +642,42 @@ function renderGrid(){
   const element=$('gridLayer');
   element.innerHTML='';
   element.className=grid.enabled?'enabled':'';
-  if(!grid.enabled)return;
+  const canEdit=isMaster&&activeMainTab==='environment';
+  element.style.pointerEvents='none';
+  if(!grid.enabled){$('gridColorSwatch').style.background=grid.color||'#e1e5e8';return}
   const cellSize=clamp(Number(grid.cellSize)||50,10,200);
   const cols=clamp(Number(grid.cols)||24,1,200);
   const rows=clamp(Number(grid.rows)||18,1,200);
   const width=cols*cellSize;
   const height=rows*cellSize;
+  const color=/^#[0-9a-f]{6}$/i.test(grid.color||'')?grid.color:'#e1e5e8';
   Object.assign(element.style,{left:grid.x+'px',top:grid.y+'px',width:width+'px',height:height+'px',opacity:String(clamp(grid.opacity??55,0,100)/100)});
   if(grid.type==='hex'){
-    element.style.backgroundImage=hexGridSvg(width,height,cellSize);
+    element.style.backgroundImage=hexGridSvg(width,height,cellSize,color);
     element.style.backgroundSize=`${width}px ${height}px`;
   }else{
-    element.style.backgroundImage='linear-gradient(to right,rgba(225,229,232,.55) 1px,transparent 1px),linear-gradient(to bottom,rgba(225,229,232,.55) 1px,transparent 1px)';
+    element.style.backgroundImage=`linear-gradient(to right,${color}99 1px,transparent 1px),linear-gradient(to bottom,${color}99 1px,transparent 1px)`;
     element.style.backgroundSize=`${cellSize}px ${cellSize}px`;
   }
-  if(selectedIs('grid',grid.id)){
+  $('gridColorSwatch').style.background=color;
+  $('gridCustomColor').value=color;
+  document.querySelectorAll('[data-grid-color]').forEach(button=>button.classList.toggle('active',button.dataset.gridColor.toLowerCase()===color.toLowerCase()));
+  $('gridOpacity').value=grid.opacity;
+  $('gridCellSize').value=grid.cellSize;
+  $('gridExtent').value=grid.cols;
+  if(canEdit&&selectedIs('grid',grid.id)){
     element.classList.add('grid-selected');
     const handle=document.createElement('div');handle.className='grid-resize';handle.title='Добавить клетки изменением размера';
     handle.addEventListener('pointerdown',event=>startGridTransform(event,'resize'));
     element.append(handle);
     element.style.pointerEvents='auto';
-  }else{
-    element.style.pointerEvents='none';
   }
-  element.onpointerdown=event=>{if(event.target.classList.contains('grid-resize'))return;startGridTransform(event,'move')};
+  if(canEdit){
+    element.onpointerdown=event=>{if(event.target.classList.contains('grid-resize'))return;startGridTransform(event,'move')};
+  }else{
+    element.onpointerdown=null;
+  }
 }
-
 function renderCreatures(){
   const container=$('creatures');container.innerHTML='';
   state.creatures.forEach(creature=>{
@@ -647,11 +686,16 @@ function renderCreatures(){
     element.dataset.id=creature.id;
     element.style.left=creature.x+'px';element.style.top=creature.y+'px';
     element.style.width=(creature.size||52)+'px';element.style.height=(creature.size||52)+'px';
+    const canInteract=isMaster?activeMainTab==='creatures':creature.ownerId===myPeerId;
+    element.style.pointerEvents=canInteract?'auto':'none';
     if(creature.image){const img=document.createElement('img');img.src=creature.image;img.alt=creature.name||'';element.append(img)}
     else{const span=document.createElement('span');span.className='initial';span.textContent=(creature.name||'?').slice(0,1).toUpperCase();element.append(span)}
-    const label=document.createElement('span');label.className='token-name';label.textContent=creature.name||'Существо';element.append(label);
-    element.addEventListener('pointerdown',event=>startCreatureDrag(event,creature));
-    element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();if(isMaster){selectObject('creature',creature.id);showCreatureMenu(event.clientX,event.clientY,creature.id)}});
+    const label=document.createElement('span');label.className='token-name';label.textContent=creature.name||'Существо';
+    label.addEventListener('pointerdown',event=>event.stopPropagation());
+    label.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();if(isMaster&&activeMainTab==='creatures')renameCreature(creature.id)});
+    element.append(label);
+    if(canInteract)element.addEventListener('pointerdown',event=>startCreatureDrag(event,creature));
+    if(isMaster&&activeMainTab==='creatures')element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('creature',creature.id);showCreatureMenu(event.clientX,event.clientY,creature.id)});
     container.append(element);
   });
 }
@@ -679,16 +723,15 @@ function renderLists(){
   ).join(''):'<div class="empty-state">Фонов пока нет. Добавь изображение ниже.</div>';
   $('backgroundList').querySelectorAll('[data-background-row]').forEach(row=>{
     const id=row.dataset.backgroundRow;
-    row.addEventListener('click',()=>{if(selectedIs('background',id))clearSelection();else selectObject('background',id)});
-    row.addEventListener('contextmenu',event=>{event.preventDefault();selectObject('background',id);showBackgroundMenu(event.clientX,event.clientY,id)});
+    row.addEventListener('click',()=>{if(!isMaster||activeMainTab!=='environment')return;if(selectedIs('background',id))clearSelection();else selectObject('background',id)});
+    row.addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='environment')return;event.preventDefault();selectObject('background',id);showBackgroundMenu(event.clientX,event.clientY,id)});
   });
 
   const grid=state.grid;
   $('gridList').innerHTML=`<div class="layer-row ${selectedIs('grid',grid.id)?'selected':''}" id="gridRow"><span class="layer-icon">▦</span><span class="layer-name">Сетка · ${grid.type==='hex'?'гексы':'квадраты'}</span><span class="layer-meta">${grid.enabled?`${grid.cols}×${grid.rows}`:'скрыта'}</span></div>`;
-  $('gridRow').addEventListener('click',()=>{if(selectedIs('grid',grid.id))clearSelection();else selectObject('grid',grid.id)});
-  $('gridRow').addEventListener('contextmenu',event=>{event.preventDefault();showGridMenu(event.clientX,event.clientY)});
-  $('gridCols').value=grid.cols;$('gridRows').value=grid.rows;$('gridCellSize').value=grid.cellSize;$('gridOpacity').value=grid.opacity;
-  $('gridShow').textContent=grid.enabled?'Скрыть':'Показать';
+  $('gridRow').addEventListener('click',()=>{if(!isMaster||activeMainTab!=='environment')return;if(selectedIs('grid',grid.id))clearSelection();else selectObject('grid',grid.id)});
+  $('gridRow').addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='environment')return;event.preventDefault();showGridMenu(event.clientX,event.clientY)});
+  $('gridExtent').value=grid.cols;$('gridCellSize').value=grid.cellSize;$('gridOpacity').value=grid.opacity;$('gridColorSwatch').style.background=grid.color||'#e1e5e8';$('gridCustomColor').value=grid.color||'#e1e5e8';
 
   const neutral=state.creatures.filter(item=>item.category==='neutral');
   const players=state.creatures.filter(item=>item.category==='player');
@@ -708,8 +751,9 @@ function groupPlayerCreatures(creatures){
 function bindCreatureRows(){
   document.querySelectorAll('[data-creature-row]').forEach(row=>{
     const id=row.dataset.creatureRow;
-    row.addEventListener('click',()=>selectObject('creature',id));
-    row.addEventListener('contextmenu',event=>{event.preventDefault();if(isMaster){selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id)}});
+    row.addEventListener('click',()=>{if(!isMaster||activeMainTab!=='creatures')return;selectObject('creature',id)});
+    row.addEventListener('dblclick',()=>{if(isMaster&&activeMainTab==='creatures')renameCreature(id)});
+    row.addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='creatures')return;event.preventDefault();selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id)});
   });
 }
 function renderDiceLog(){
@@ -727,7 +771,7 @@ function setBackgroundSelectionDuringDrag(id,element){
 }
 
 function startBackgroundTransform(event,background,mode){
-  if(!isMaster)return;
+  if(!isMaster||activeMainTab!=='environment')return;
   event.preventDefault();event.stopPropagation();
   if(!selectedIs('background',background.id))setBackgroundSelectionDuringDrag(background.id,event.currentTarget.closest('.bg-layer'));
   const start=screenToWorld(event.clientX,event.clientY);
@@ -759,7 +803,7 @@ function startBackgroundTransform(event,background,mode){
    Трансформация сетки
 ------------------------------ */
 function startGridTransform(event,mode){
-  if(!isMaster||!state.grid.enabled)return;
+  if(!isMaster||activeMainTab!=='environment'||!state.grid.enabled)return;
   event.preventDefault();event.stopPropagation();
   if(!selectedIs('grid',state.grid.id))selectObject('grid',state.grid.id);
   const start=screenToWorld(event.clientX,event.clientY);
@@ -792,8 +836,8 @@ function updateGridInline(){
   const el=$('gridLayer');const grid=state.grid;
   const w=grid.cols*grid.cellSize,h=grid.rows*grid.cellSize;
   el.style.left=grid.x+'px';el.style.top=grid.y+'px';el.style.width=w+'px';el.style.height=h+'px';
-  $('gridCols').value=grid.cols;$('gridRows').value=grid.rows;
-  if(grid.type==='hex')el.style.backgroundImage=hexGridSvg(w,h,grid.cellSize);
+  $('gridExtent').value=grid.cols;
+  if(grid.type==='hex')el.style.backgroundImage=hexGridSvg(w,h,grid.cellSize,grid.color||'#e1e5e8');
   else el.style.backgroundSize=`${grid.cellSize}px ${grid.cellSize}px`;
 }
 
@@ -802,6 +846,7 @@ function updateGridInline(){
 ------------------------------ */
 function startCreatureDrag(event,creature){
   if(event.button!==0)return;
+  if(isMaster&&activeMainTab!=='creatures')return;
   if(!isMaster&&creature.ownerId!==myPeerId)return;
   event.preventDefault();event.stopPropagation();
   if(!selectedIs('creature',creature.id)){
@@ -846,7 +891,7 @@ function readImage(file,maxDimension=1600){
   });
 }
 async function addBackgroundFiles(files){
-  if(!isMaster)return;
+  if(!isMaster||activeMainTab!=='environment')return;
   const list=[...files];if(!list.length)return;
   for(const file of list){
     if(!file.type.startsWith('image/'))continue;
@@ -864,7 +909,7 @@ function worldWidth(){return $('board').clientWidth||window.innerWidth}
 function worldHeight(){return $('board').clientHeight||window.innerHeight}
 
 async function addNeutralCreature(){
-  if(!isMaster)return;
+  if(!isMaster||activeMainTab!=='creatures')return;
   const name=$('neutralName').value.trim();if(!name)return toast('Укажи имя существа');
   let image='';
   try{if($('neutralImage').files[0])image=(await readImage($('neutralImage').files[0],450)).data}
@@ -901,12 +946,12 @@ function showBackgroundMenu(x,y,id){
   ],{type:'background',id});
 }
 function duplicateBackground(id){
-  if(!isMaster)return;const original=state.backgrounds.find(item=>item.id===id);if(!original)return;
+  if(!isMaster||activeMainTab!=='environment')return;const original=state.backgrounds.find(item=>item.id===id);if(!original)return;
   const clone={...original,id:uid(),name:(original.name||'Фон')+' — копия',x:original.x+30,y:original.y+30};
   state.backgrounds.push(clone);selected={type:'background',id:clone.id};renderAll();broadcastState();
 }
 function deleteBackground(id){
-  if(!isMaster)return;state.backgrounds=state.backgrounds.filter(item=>item.id!==id);
+  if(!isMaster||activeMainTab!=='environment')return;state.backgrounds=state.backgrounds.filter(item=>item.id!==id);
   if(selectedIs('background',id))selected={type:null,id:null};renderAll();broadcastState();
 }
 function showGridMenu(x,y){
@@ -914,22 +959,32 @@ function showGridMenu(x,y){
     {label:'Тип сетки: квадраты',action:()=>setGridType('square')},
     {label:'Тип сетки: гексы',action:()=>setGridType('hex')},
     {separator:true},
-    {label:state.grid.enabled?'Скрыть сетку':'Показать сетку',action:()=>toggleGrid()},
-    {label:'Удалить сетку',danger:true,action:()=>{state.grid.enabled=false;selected={type:null,id:null};renderAll();broadcastState()}}
+    {label:state.grid.enabled?'Скрыть сетку':'Показать сетку',action:()=>toggleGrid()}
   ],{type:'grid',id:state.grid.id});
 }
-function setGridType(type){if(!isMaster)return;state.grid.type=type;state.grid.enabled=true;selected={type:'grid',id:state.grid.id};renderAll();broadcastState()}
-function toggleGrid(){if(!isMaster)return;state.grid.enabled=!state.grid.enabled;renderAll();broadcastState()}
+function setGridType(type){if(!isMaster||activeMainTab!=='environment')return;state.grid.type=type;state.grid.enabled=true;selected={type:'grid',id:state.grid.id};renderAll();broadcastState()}
+function toggleGrid(){if(!isMaster||activeMainTab!=='environment')return;state.grid.enabled=!state.grid.enabled;renderAll();broadcastState()}
 function duplicateCreature(id){
-  if(!isMaster)return;const original=state.creatures.find(item=>item.id===id);if(!original)return;
+  if(!isMaster||activeMainTab!=='creatures')return;const original=state.creatures.find(item=>item.id===id);if(!original)return;
   const clone={...original,id:uid(),name:(original.name||'Существо')+' — копия',x:original.x+28,y:original.y+28};
   state.creatures.push(clone);selected={type:'creature',id:clone.id};renderAll();broadcastState();
 }
 function deleteCreature(id){
-  if(!isMaster)return;state.creatures=state.creatures.filter(item=>item.id!==id);if(selectedIs('creature',id))selected={type:null,id:null};renderAll();broadcastState();
+  if(!isMaster||activeMainTab!=='creatures')return;state.creatures=state.creatures.filter(item=>item.id!==id);if(selectedIs('creature',id))selected={type:null,id:null};renderAll();broadcastState();
+}
+function renameCreature(id){
+  if(!isMaster||activeMainTab!=='creatures')return;
+  const creature=state.creatures.find(item=>item.id===id);
+  if(!creature)return;
+  const next=window.prompt('Новое имя существа:',creature.name||'Существо');
+  if(next===null)return;
+  const name=next.trim().slice(0,50);
+  if(!name)return toast('Имя не может быть пустым');
+  creature.name=name;renderAll();broadcastState();
 }
 function showCreatureMenu(x,y,id){
   showContextMenu(x,y,[
+    {label:'Переименовать',action:()=>renameCreature(id)},
     {label:'Копировать существо',action:()=>duplicateCreature(id)},
     {label:'Удалить существо',danger:true,action:()=>deleteCreature(id)}
   ],{type:'creature',id});
@@ -949,10 +1004,10 @@ $('board').addEventListener('wheel',event=>{event.preventDefault();zoomAt(event.
 $('board').addEventListener('pointerdown',event=>{
   if(event.button!==0)return;
   if(event.target.closest('.bg-layer,.creature-token,.grid-resize,.bg-resize'))return;
-  if(selectedIs('grid',state.grid.id)&&event.target===$('gridLayer'))return;
   const point=screenToWorld(event.clientX,event.clientY);
   const grid=state.grid;
-  const insideGrid=grid.enabled&&point.x>=grid.x&&point.y>=grid.y&&point.x<=grid.x+grid.cols*grid.cellSize&&point.y<=grid.y+grid.rows*grid.cellSize;
+  const canEditEnvironment=isMaster&&activeMainTab==='environment';
+  const insideGrid=canEditEnvironment&&grid.enabled&&point.x>=grid.x&&point.y>=grid.y&&point.x<=grid.x+grid.cols*grid.cellSize&&point.y<=grid.y+grid.rows*grid.cellSize;
   if(insideGrid){if(!selectedIs('grid',grid.id))selectObject('grid',grid.id);return}
   if(selected.type)clearSelection();
   panning={pointerId:event.pointerId,startX:event.clientX-camera.x,startY:event.clientY-camera.y};
@@ -969,10 +1024,10 @@ $('board').addEventListener('contextmenu',event=>{
   event.preventDefault();
   const creatureElement=event.target.closest('.creature-token');
   const backgroundElement=event.target.closest('.bg-layer');
-  if(creatureElement&&isMaster){const id=creatureElement.dataset.id;selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id);return}
+  if(creatureElement&&isMaster&&activeMainTab==='creatures'){const id=creatureElement.dataset.id;selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id);return}
   const point=screenToWorld(event.clientX,event.clientY),grid=state.grid;
-  if(isMaster&&grid.enabled&&point.x>=grid.x&&point.y>=grid.y&&point.x<=grid.x+grid.cols*grid.cellSize&&point.y<=grid.y+grid.rows*grid.cellSize){selectObject('grid',grid.id);showGridMenu(event.clientX,event.clientY);return}
-  if(backgroundElement&&isMaster){const id=backgroundElement.dataset.id;selectObject('background',id);showBackgroundMenu(event.clientX,event.clientY,id);return}
+  if(isMaster&&activeMainTab==='environment'&&grid.enabled&&point.x>=grid.x&&point.y>=grid.y&&point.x<=grid.x+grid.cols*grid.cellSize&&point.y<=grid.y+grid.rows*grid.cellSize){selectObject('grid',grid.id);showGridMenu(event.clientX,event.clientY);return}
+  if(backgroundElement&&isMaster&&activeMainTab==='environment'){const id=backgroundElement.dataset.id;selectObject('background',id);showBackgroundMenu(event.clientX,event.clientY,id);return}
 });
 
 function sendCursor(event){
@@ -988,8 +1043,13 @@ function sendCursor(event){
    Управление вкладками и панелями
 ------------------------------ */
 function setMainTab(tab){
-  document.querySelectorAll('[data-main-tab]').forEach(button=>button.classList.toggle('active',button.dataset.mainTab===tab));
-  $('environmentTab').classList.toggle('hidden',tab!=='environment');$('creaturesTab').classList.toggle('hidden',tab!=='creatures');
+  if(!isMaster)return;
+  activeMainTab=tab==='creatures'?'creatures':'environment';
+  document.querySelectorAll('[data-main-tab]').forEach(button=>button.classList.toggle('active',button.dataset.mainTab===activeMainTab));
+  $('environmentTab').classList.toggle('hidden',activeMainTab!=='environment');
+  $('creaturesTab').classList.toggle('hidden',activeMainTab!=='creatures');
+  if((activeMainTab==='environment'&&selected.type==='creature')||(activeMainTab==='creatures'&&(selected.type==='background'||selected.type==='grid'))){selected={type:null,id:null};}
+  hideContextMenu();$('gridColorPopup').classList.add('hidden');renderAll();
 }
 function setCreatureTab(tab){
   document.querySelectorAll('[data-creature-tab]').forEach(button=>button.classList.toggle('active',button.dataset.creatureTab===tab));
@@ -1003,10 +1063,12 @@ document.querySelectorAll('[data-creature-tab]').forEach(button=>button.addEvent
 document.addEventListener('pointerdown',event=>{
   if(!$('contextMenu').contains(event.target))hideContextMenu();
   if(!$('playersPopup').contains(event.target)&&!$('hamburger').contains(event.target))$('playersPopup').classList.add('hidden');
+  if(!$('gridColorPopup').contains(event.target)&&!$('gridColorButton').contains(event.target))$('gridColorPopup').classList.add('hidden');
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
     hideContextMenu();
+    $('gridColorPopup').classList.add('hidden');
     if(selected.type)clearSelection();
   }
 });
@@ -1017,23 +1079,47 @@ $('playerList').addEventListener('click',event=>{
 /* -----------------------------
    Настройки сетки: меняем число клеток, а не размер клетки
 ------------------------------ */
-function changeGridDimensions(cols,rows){
-  if(!isMaster)return;
-  state.grid.cols=clamp(Math.round(cols),1,200);state.grid.rows=clamp(Math.round(rows),1,200);
+function changeGridExtent(width){
+  if(!isMaster||activeMainTab!=='environment')return;
+  const nextCols=clamp(Math.round(width),1,200);
+  const ratio=(Number(state.grid.rows)||18)/(Number(state.grid.cols)||24);
+  state.grid.cols=nextCols;
+  state.grid.rows=clamp(Math.round(nextCols*ratio),1,200);
   state.grid.enabled=true;renderAll();broadcastState();
 }
-$('gridCols').addEventListener('change',()=>changeGridDimensions(Number($('gridCols').value)||1,state.grid.rows));
-$('gridRows').addEventListener('change',()=>changeGridDimensions(state.grid.cols,Number($('gridRows').value)||1));
-$('gridPlus').addEventListener('click',()=>changeGridDimensions(state.grid.cols+1,state.grid.rows+1));
-$('gridMinus').addEventListener('click',()=>changeGridDimensions(Math.max(1,state.grid.cols-1),Math.max(1,state.grid.rows-1)));
+$('gridExtent').addEventListener('change',()=>changeGridExtent(Number($('gridExtent').value)||1));
+$('gridPlus').addEventListener('click',()=>changeGridExtent(state.grid.cols+1));
+$('gridMinus').addEventListener('click',()=>changeGridExtent(Math.max(1,state.grid.cols-1)));
 $('gridCellSize').addEventListener('change',()=>{
-  if(!isMaster)return;state.grid.cellSize=clamp(Number($('gridCellSize').value)||50,10,200);renderAll();broadcastState();
+  if(!isMaster||activeMainTab!=='environment')return;state.grid.cellSize=clamp(Number($('gridCellSize').value)||50,10,200);renderAll();broadcastState();
 });
 $('gridOpacity').addEventListener('input',()=>{
-  if(!isMaster)return;state.grid.opacity=clamp(Number($('gridOpacity').value),0,100);$('gridLayer').style.opacity=String(state.grid.opacity/100);
+  if(!isMaster||activeMainTab!=='environment')return;state.grid.opacity=clamp(Number($('gridOpacity').value),0,100);$('gridLayer').style.opacity=String(state.grid.opacity/100);
 });
-$('gridOpacity').addEventListener('change',broadcastState);
-$('gridShow').addEventListener('click',toggleGrid);
+$('gridOpacity').addEventListener('change',()=>{if(isMaster&&activeMainTab==='environment')broadcastState()});
+function setGridColor(color){
+  if(!isMaster||activeMainTab!=='environment')return;
+  if(!/^#[0-9a-f]{6}$/i.test(color))return;
+  state.grid.color=color.toLowerCase();
+  $('gridColorSwatch').style.background=state.grid.color;
+  $('gridCustomColor').value=state.grid.color;
+  document.querySelectorAll('[data-grid-color]').forEach(button=>button.classList.toggle('active',button.dataset.gridColor.toLowerCase()===state.grid.color));
+  renderGrid();broadcastState();
+}
+function positionGridColorPopup(){
+  const popup=$('gridColorPopup'),button=$('gridColorButton');
+  const rect=button.getBoundingClientRect();
+  popup.style.left=clamp(rect.right-220,8,window.innerWidth-228)+'px';
+  popup.style.top=clamp(rect.bottom+6,8,window.innerHeight-180)+'px';
+}
+$('gridColorButton').addEventListener('click',()=>{
+  if(!isMaster||activeMainTab!=='environment')return;
+  const popup=$('gridColorPopup');
+  if(popup.classList.contains('hidden')){positionGridColorPopup();popup.classList.remove('hidden')}
+  else popup.classList.add('hidden');
+});
+document.querySelectorAll('[data-grid-color]').forEach(button=>button.addEventListener('click',()=>{setGridColor(button.dataset.gridColor);$('gridColorPopup').classList.add('hidden')}));
+$('gridCustomColor').addEventListener('input',event=>setGridColor(event.target.value));
 $('backgroundFiles').addEventListener('change',event=>addBackgroundFiles(event.target.files));
 $('addNeutral').addEventListener('click',addNeutralCreature);
 $('createHero').addEventListener('click',createPlayerHero);
