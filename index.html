@@ -118,6 +118,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 .creature-dot{width:8px;height:8px;border-radius:50%;background:#c66b64;flex:none}
 .creature-dot.hero{background:#6cb89c}
 .creature-row .layer-name{font-size:12px}
+.inline-rename-input{position:fixed;z-index:180;min-width:100px;max-width:min(240px,calc(100vw - 16px));height:29px;padding:4px 7px;border:1px solid #65a8ff;border-radius:4px;background:#111820;color:#fff;outline:2px solid #65a8ff55;box-shadow:0 5px 20px #000b;font:12px system-ui,sans-serif}
 #playerHeroView{padding-top:2px}
 
 /* Попап участников */
@@ -226,24 +227,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
         </div>
         <p class="hint">Кнопки − и + добавляют или убирают клетки, не меняя размер одной клетки. Сетку можно перемещать и расширять за уголок. Скрытие и тип сетки доступны через контекстное меню.</p>
       </div>
-      <div id="gridColorPopup" class="grid-color-popup hidden">
-        <div class="palette-title">Цвет сетки</div>
-        <div class="color-swatches">
-          <button type="button" class="color-swatch" data-grid-color="#e1e5e8" style="background:#e1e5e8" aria-label="Светло-серый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#ffffff" style="background:#ffffff" aria-label="Белый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#d8ad62" style="background:#d8ad62" aria-label="Золотой"></button>
-          <button type="button" class="color-swatch" data-grid-color="#79b9e8" style="background:#79b9e8" aria-label="Голубой"></button>
-          <button type="button" class="color-swatch" data-grid-color="#78c7a6" style="background:#78c7a6" aria-label="Зелёный"></button>
-          <button type="button" class="color-swatch" data-grid-color="#dd7777" style="background:#dd7777" aria-label="Красный"></button>
-          <button type="button" class="color-swatch" data-grid-color="#a98be5" style="background:#a98be5" aria-label="Фиолетовый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#e6c6a1" style="background:#e6c6a1" aria-label="Песочный"></button>
-          <button type="button" class="color-swatch" data-grid-color="#9ba5b2" style="background:#9ba5b2" aria-label="Серый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#f08b43" style="background:#f08b43" aria-label="Оранжевый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#4f5c69" style="background:#4f5c69" aria-label="Тёмно-серый"></button>
-          <button type="button" class="color-swatch" data-grid-color="#262b32" style="background:#262b32" aria-label="Почти чёрный"></button>
-        </div>
-        <label class="custom-color-row" for="gridCustomColor">Свой цвет <input id="gridCustomColor" type="color" value="#e1e5e8"></label>
-      </div>
+
     </section>
 
     <section id="creaturesTab" class="hidden">
@@ -302,6 +286,25 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
     <p class="hint">Можно создать одного героя. Перемещать на поле можно только своего героя.</p>
   </section>
 </aside>
+
+      <div id="gridColorPopup" class="grid-color-popup hidden">
+        <div class="palette-title">Цвет сетки</div>
+        <div class="color-swatches">
+          <button type="button" class="color-swatch" data-grid-color="#e1e5e8" style="background:#e1e5e8" aria-label="Светло-серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#ffffff" style="background:#ffffff" aria-label="Белый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#d8ad62" style="background:#d8ad62" aria-label="Золотой"></button>
+          <button type="button" class="color-swatch" data-grid-color="#79b9e8" style="background:#79b9e8" aria-label="Голубой"></button>
+          <button type="button" class="color-swatch" data-grid-color="#78c7a6" style="background:#78c7a6" aria-label="Зелёный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#dd7777" style="background:#dd7777" aria-label="Красный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#a98be5" style="background:#a98be5" aria-label="Фиолетовый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#e6c6a1" style="background:#e6c6a1" aria-label="Песочный"></button>
+          <button type="button" class="color-swatch" data-grid-color="#9ba5b2" style="background:#9ba5b2" aria-label="Серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#f08b43" style="background:#f08b43" aria-label="Оранжевый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#4f5c69" style="background:#4f5c69" aria-label="Тёмно-серый"></button>
+          <button type="button" class="color-swatch" data-grid-color="#262b32" style="background:#262b32" aria-label="Почти чёрный"></button>
+        </div>
+        <label class="custom-color-row" for="gridCustomColor">Свой цвет <input id="gridCustomColor" type="color" value="#e1e5e8"></label>
+      </div>
 
 <div id="playersPopup" class="floating-panel hidden">
   <div class="panel-title">
@@ -609,7 +612,12 @@ function renderBackgrounds(){
       element.append(handle);
     }
     if(canEdit){
-      element.addEventListener('pointerdown',event=>{if(event.target.classList.contains('bg-resize'))return;startBackgroundTransform(event,background,'move')});
+      element.addEventListener('pointerdown',event=>{
+        if(event.target.classList.contains('bg-resize'))return;
+        // Невыделенный фон не перетаскиваем сразу: жест обрабатывает поле.
+        // Клик выделит фон, а протяжка переместит камеру.
+        if(selectedIs('background',background.id))startBackgroundTransform(event,background,'move');
+      });
       element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('background',background.id);showBackgroundMenu(event.clientX,event.clientY,background.id)});
     }
     container.append(element);
@@ -692,7 +700,7 @@ function renderCreatures(){
     else{const span=document.createElement('span');span.className='initial';span.textContent=(creature.name||'?').slice(0,1).toUpperCase();element.append(span)}
     const label=document.createElement('span');label.className='token-name';label.textContent=creature.name||'Существо';
     label.addEventListener('pointerdown',event=>event.stopPropagation());
-    label.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();if(isMaster&&activeMainTab==='creatures')renameCreature(creature.id)});
+    label.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();if(isMaster&&activeMainTab==='creatures')renameCreature(creature.id,label)});
     element.append(label);
     if(canInteract)element.addEventListener('pointerdown',event=>startCreatureDrag(event,creature));
     if(isMaster&&activeMainTab==='creatures')element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('creature',creature.id);showCreatureMenu(event.clientX,event.clientY,creature.id)});
@@ -740,8 +748,8 @@ function renderLists(){
   bindCreatureRows();
 }
 function creatureRowHTML(creature){
-  const title=creature.category==='player'&&creature.ownerName?`${creature.name} · ${creature.ownerName}`:creature.name;
-  return `<div class="creature-row ${selectedIs('creature',creature.id)?'selected':''}" data-creature-row="${escapeHTML(creature.id)}"><span class="creature-dot ${creature.category==='player'?'hero':''}"></span><span class="layer-name">${escapeHTML(title)}</span></div>`;
+  const owner=creature.category==='player'&&creature.ownerName?`<span class="layer-meta">${escapeHTML(creature.ownerName)}</span>`:'';
+  return `<div class="creature-row ${selectedIs('creature',creature.id)?'selected':''}" data-creature-row="${escapeHTML(creature.id)}"><span class="creature-dot ${creature.category==='player'?'hero':''}"></span><span class="layer-name creature-layer-name" data-creature-name="${escapeHTML(creature.id)}">${escapeHTML(creature.name||'Существо')}</span>${owner}</div>`;
 }
 function groupPlayerCreatures(creatures){
   const groups=new Map();
@@ -751,8 +759,17 @@ function groupPlayerCreatures(creatures){
 function bindCreatureRows(){
   document.querySelectorAll('[data-creature-row]').forEach(row=>{
     const id=row.dataset.creatureRow;
-    row.addEventListener('click',()=>{if(!isMaster||activeMainTab!=='creatures')return;selectObject('creature',id)});
-    row.addEventListener('dblclick',()=>{if(isMaster&&activeMainTab==='creatures')renameCreature(id)});
+    row.addEventListener('click',()=>{
+      if(!isMaster||activeMainTab!=='creatures')return;
+      selected={type:'creature',id};
+      document.querySelectorAll('.creature-row').forEach(item=>item.classList.toggle('selected',item.dataset.creatureRow===id));
+      document.querySelectorAll('.creature-token').forEach(item=>item.classList.toggle('selected',item.dataset.id===id));
+    });
+    const nameElement=row.querySelector('[data-creature-name]');
+    if(nameElement)nameElement.addEventListener('dblclick',event=>{
+      if(!isMaster||activeMainTab!=='creatures')return;
+      event.preventDefault();event.stopPropagation();renameCreature(id,nameElement);
+    });
     row.addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='creatures')return;event.preventDefault();selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id)});
   });
 }
@@ -972,15 +989,44 @@ function duplicateCreature(id){
 function deleteCreature(id){
   if(!isMaster||activeMainTab!=='creatures')return;state.creatures=state.creatures.filter(item=>item.id!==id);if(selectedIs('creature',id))selected={type:null,id:null};renderAll();broadcastState();
 }
-function renameCreature(id){
+let activeRenameEditor=null;
+function renameCreature(id,anchor=null){
   if(!isMaster||activeMainTab!=='creatures')return;
   const creature=state.creatures.find(item=>item.id===id);
   if(!creature)return;
-  const next=window.prompt('Новое имя существа:',creature.name||'Существо');
-  if(next===null)return;
-  const name=next.trim().slice(0,50);
-  if(!name)return toast('Имя не может быть пустым');
-  creature.name=name;renderAll();broadcastState();
+  if(activeRenameEditor){activeRenameEditor.cancel();}
+  if(!anchor){
+    const safeId=CSS.escape(id);
+    anchor=document.querySelector(`.creature-token[data-id="${safeId}"] .token-name`)||document.querySelector(`[data-creature-name="${safeId}"]`);
+  }
+  if(!anchor)return;
+  const rect=anchor.getBoundingClientRect();
+  const input=document.createElement('input');
+  input.type='text';input.className='inline-rename-input';input.maxLength=50;input.value=creature.name||'Существо';
+  const width=clamp(Math.max(rect.width+24,130),100,Math.min(240,window.innerWidth-16));
+  input.style.width=width+'px';
+  input.style.left=clamp(rect.left,8,Math.max(8,window.innerWidth-width-8))+'px';
+  input.style.top=clamp(rect.top-3,8,Math.max(8,window.innerHeight-38))+'px';
+  document.body.append(input);
+  let finished=false;
+  const finish=commit=>{
+    if(finished)return;finished=true;
+    const next=input.value.trim().slice(0,50);
+    input.remove();
+    if(activeRenameEditor&&activeRenameEditor.input===input)activeRenameEditor=null;
+    if(commit){
+      if(!next){toast('Имя не может быть пустым');renderAll();return;}
+      creature.name=next;renderAll();broadcastState();
+    }
+  };
+  activeRenameEditor={input,cancel:()=>finish(false)};
+  input.addEventListener('pointerdown',event=>event.stopPropagation());
+  input.addEventListener('keydown',event=>{
+    if(event.key==='Enter'){event.preventDefault();event.stopPropagation();finish(true)}
+    else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();finish(false)}
+  });
+  input.addEventListener('blur',()=>finish(true));
+  requestAnimationFrame(()=>{input.focus();input.select()});
 }
 function showCreatureMenu(x,y,id){
   showContextMenu(x,y,[
@@ -1003,22 +1049,53 @@ function zoomAt(clientX,clientY,factor){
 $('board').addEventListener('wheel',event=>{event.preventDefault();zoomAt(event.clientX,event.clientY,event.deltaY<0?1.12:1/1.12)},{passive:false});
 $('board').addEventListener('pointerdown',event=>{
   if(event.button!==0)return;
-  if(event.target.closest('.bg-layer,.creature-token,.grid-resize,.bg-resize'))return;
+  if(event.target.closest('.creature-token,.grid-resize,.bg-resize'))return;
   const point=screenToWorld(event.clientX,event.clientY);
   const grid=state.grid;
   const canEditEnvironment=isMaster&&activeMainTab==='environment';
   const insideGrid=canEditEnvironment&&grid.enabled&&point.x>=grid.x&&point.y>=grid.y&&point.x<=grid.x+grid.cols*grid.cellSize&&point.y<=grid.y+grid.rows*grid.cellSize;
-  if(insideGrid){if(!selectedIs('grid',grid.id))selectObject('grid',grid.id);return}
-  if(selected.type)clearSelection();
-  panning={pointerId:event.pointerId,startX:event.clientX-camera.x,startY:event.clientY-camera.y};
-  $('board').classList.add('panning');
+  const backgroundElement=event.target.closest('.bg-layer');
+  let clickAction=null;
+  // Невыделенная сетка/фон выделяются только после полноценного клика.
+  // Если указатель сдвинулся, вместо выбора перемещается камера.
+  if(insideGrid&&!selectedIs('grid',grid.id)){
+    clickAction={type:'grid',id:grid.id};
+  }else if(backgroundElement&&canEditEnvironment){
+    clickAction={type:'background',id:backgroundElement.dataset.id};
+  }else{
+    clickAction={type:'clear'};
+  }
+  panning={
+    pointerId:event.pointerId,
+    pointerStartX:event.clientX,
+    pointerStartY:event.clientY,
+    cameraStartX:camera.x,
+    cameraStartY:camera.y,
+    moved:false,
+    clickAction
+  };
   try{$('board').setPointerCapture(event.pointerId)}catch(e){}
 });
 $('board').addEventListener('pointermove',event=>{
-  if(panning&&panning.pointerId===event.pointerId){camera.x=event.clientX-panning.startX;camera.y=event.clientY-panning.startY;applyCamera()}
+  if(panning&&panning.pointerId===event.pointerId){
+    const dx=event.clientX-panning.pointerStartX;
+    const dy=event.clientY-panning.pointerStartY;
+    if(!panning.moved&&Math.hypot(dx,dy)>4){panning.moved=true;$('board').classList.add('panning')}
+    if(panning.moved){camera.x=panning.cameraStartX+dx;camera.y=panning.cameraStartY+dy;applyCamera()}
+  }
   sendCursor(event);
 });
-function stopPanning(){panning=null;$('board').classList.remove('panning')}
+function stopPanning(event){
+  if(!panning)return;
+  if(event&&event.pointerId!==undefined&&panning.pointerId!==event.pointerId)return;
+  const gesture=panning;panning=null;$('board').classList.remove('panning');
+  if(event&&event.type==='pointercancel')return;
+  if(!gesture.moved&&gesture.clickAction){
+    if(gesture.clickAction.type==='background')selectObject('background',gesture.clickAction.id);
+    else if(gesture.clickAction.type==='grid')selectObject('grid',gesture.clickAction.id);
+    else if(gesture.clickAction.type==='clear')clearSelection();
+  }
+}
 $('board').addEventListener('pointerup',stopPanning);$('board').addEventListener('pointercancel',stopPanning);
 $('board').addEventListener('contextmenu',event=>{
   event.preventDefault();
@@ -1067,6 +1144,7 @@ document.addEventListener('pointerdown',event=>{
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
+    if(activeRenameEditor){activeRenameEditor.cancel();event.stopPropagation();return;}
     hideContextMenu();
     $('gridColorPopup').classList.add('hidden');
     if(selected.type)clearSelection();
