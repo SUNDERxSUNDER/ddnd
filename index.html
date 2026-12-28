@@ -413,7 +413,7 @@ function creatureSizeCategory(creature){
 }
 function creaturePixelSize(creature){
   const category=creatureSizeCategory(creature);
-  return Math.max(1,Number(state.grid.cellSize)||50)*(CREATURE_SIZE_CELLS[category]||1);
+  return Math.max(1,Number(state.grid.cellSize)||50)*(CREATURE_SIZE_CELLS[category]||1)*0.8;
 }
 
 function uid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
