@@ -50,10 +50,8 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 .bg-resize{position:absolute;width:12px;height:12px;right:-7px;bottom:-7px;border:2px solid white;border-radius:2px;background:#3688e8;cursor:nwse-resize;z-index:4}
 .grid-selected{outline:2px solid #65a8ff;outline-offset:0}
 .grid-resize{position:absolute;width:12px;height:12px;right:-7px;bottom:-7px;border:2px solid white;border-radius:2px;background:#3688e8;cursor:nwse-resize;z-index:5}
-.creature-token{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;border:2px solid #e0c17a;background:#313942;box-shadow:0 3px 12px #000b;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
-.creature-token.enemy{border-color:#d16b65}
-.creature-token.hero{border-color:#74b8a1}
-.creature-token.selected{outline:3px solid #65a8ff;outline-offset:3px}
+.creature-token{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;border:2px solid var(--owner-color,#e0c17a);background:#313942;box-shadow:0 3px 12px #000b;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
+.creature-token.selected{outline:3px solid var(--owner-color,#65a8ff);outline-offset:3px}
 .creature-token img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .creature-token .initial{font:bold 20px Georgia,serif;color:#fff;pointer-events:none}
 .creature-token .token-name{position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:text}
@@ -126,6 +124,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 #playersPopup h3{margin:0;color:var(--gold);font:16px Georgia,serif}
 .player-entry{display:flex;align-items:center;gap:8px;padding:8px 3px;border-bottom:1px solid #ffffff12}
 .player-entry:last-child{border-bottom:0}
+.player-color-dot{width:10px;height:10px;border-radius:50%;border:1px solid #ffffff88;flex:none}
 .player-entry .player-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player-role{font-size:10px;color:var(--muted)}
 .kick-btn{padding:3px 8px;background:#562f31;border-color:#82474b;font-size:12px}
@@ -265,7 +264,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
       </div>
       <div id="playerCreaturesView" class="hidden">
         <div id="playerCreatureList" class="layer-list">
-          <div class="empty-state">Игроки ещё не создали героев</div>
+          <div class="empty-state">Игроки ещё не создали существ</div>
         </div>
         <p class="hint">Мастер может выделять, перемещать, копировать и удалять любых персонажей игроков.</p>
       </div>
@@ -273,18 +272,31 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
   </div>
 
   <section id="playerHeroView" class="hidden">
-    <div class="notice">Ты подключён как игрок. Здесь можно создать своего героя. Настройки карты и окружения доступны только мастеру.</div>
-    <div class="section-head"><h3>Мой герой</h3></div>
+    <div class="notice">Ты подключён как игрок. Можно создавать своих существ, героев и призванных помощников. Настройки окружения доступны только мастеру.</div>
+    <div class="section-head"><h3>Добавить существо</h3></div>
     <div class="field">
-      <label for="heroName">Имя героя</label>
-      <input id="heroName" maxlength="50" placeholder="Имя персонажа">
+      <label for="playerCreatureName">Имя</label>
+      <input id="playerCreatureName" maxlength="50" placeholder="Герой, фамильяр, призванный элементаль…">
     </div>
-    <div class="field">
-      <label for="heroImage">Портрет</label>
-      <input id="heroImage" type="file" accept="image/*">
+    <div class="row">
+      <div class="field">
+        <label for="playerCreatureSize">Размер</label>
+        <select id="playerCreatureSize">
+          <option value="tiny">Крошечный · 2,5 фута</option>
+          <option value="small">Маленький · 5 футов</option>
+          <option value="medium" selected>Средний · 5 футов</option>
+          <option value="large">Большой · 10 футов</option>
+          <option value="huge">Огромный · 15 футов</option>
+          <option value="gargantuan">Громадный · 20+ футов</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="playerCreatureImage">Изображение</label>
+        <input id="playerCreatureImage" type="file" accept="image/*">
+      </div>
     </div>
-    <button id="createHero" class="primary" style="width:100%">＋ Создать героя</button>
-    <p class="hint">Можно создать одного героя. Перемещать на поле можно только своего героя.</p>
+    <button id="createCreature" class="primary" style="width:100%">＋ Создать</button>
+    <p class="hint">Можно создавать несколько существ. Их обводка и курсор будут иметь твой персональный цвет. Перемещать можно только своих существ.</p>
   </section>
 </aside>
 
@@ -402,6 +414,35 @@ const CREATURE_SIZE_LABELS=Object.freeze({
   huge:'Огромный',
   gargantuan:'Громадный'
 });
+const MASTER_PLAYER_COLOR='#efc36b';
+const PLAYER_COLOR_PALETTE=Object.freeze([
+  '#70c7a6','#79b9e8','#dd7777','#b28be8','#f09b55',
+  '#e78ac3','#a6c76b','#58c4cf','#d5a45f','#8fa7e8',
+  '#d18b70','#8ac6d1','#c4a0e0','#b3c879'
+]);
+function isValidPlayerColor(color){return typeof color==='string'&&(/^(#[0-9a-f]{6}|hsl\([\d.]+\s+[\d.]+%\s+[\d.]+%\))$/i).test(color)}
+function allocatePlayerColor(id){
+  const existing=state.players.find(player=>player.id===id);
+  if(existing&&isValidPlayerColor(existing.color))return existing.color;
+  if(existing&&existing.master)return MASTER_PLAYER_COLOR;
+  const used=new Set([...state.players.map(player=>player.color).filter(Boolean),...state.creatures.filter(creature=>creature.ownerId).map(creature=>creature.ownerColor).filter(Boolean)]);
+  const available=PLAYER_COLOR_PALETTE.find(color=>!used.has(color));
+  if(available)return available;
+  let hue=(state.players.length*137.508)%360;
+  let candidate=`hsl(${hue.toFixed(1)} 76% 66%)`;
+  while(used.has(candidate)){hue=(hue+37.7)%360;candidate=`hsl(${hue.toFixed(1)} 76% 66%)`}
+  return candidate;
+}
+function playerColorFor(id){
+  const player=state.players.find(item=>item.id===id);
+  return player&&isValidPlayerColor(player.color)?player.color:(player?.master?MASTER_PLAYER_COLOR:'#70c7a6');
+}
+function creatureOwnerColor(creature){
+  if(creature&&isValidPlayerColor(creature.ownerColor))return creature.ownerColor;
+  if(creature&&creature.ownerId)return playerColorFor(creature.ownerId);
+  const gm=state.players.find(player=>player.master);
+  return gm?playerColorFor(gm.id):MASTER_PLAYER_COLOR;
+}
 function creatureSizeCategory(creature){
   if(creature&&CREATURE_SIZE_CELLS[creature.sizeCategory])return creature.sizeCategory;
   // Совместимость с более ранними сохранёнными объектами, где размер был задан в px.
@@ -460,13 +501,13 @@ function updatePlayerList(){
   $('playerList').innerHTML=state.players.map(player=>{
     const isGM=!!player.master;
     const canKick=isMaster&&!isGM;
-    return `<div class="player-entry"><span class="player-name">${escapeHTML(player.nick)}</span><span class="player-role">${isGM?'ГМ':'игрок'}</span>${canKick?`<button class="kick-btn" data-kick="${escapeHTML(player.id)}" title="Выгнать игрока">×</button>`:''}</div>`;
+    return `<div class="player-entry"><span class="player-color-dot" style="background:${escapeHTML(player.color||MASTER_PLAYER_COLOR)}"></span><span class="player-name">${escapeHTML(player.nick)}</span><span class="player-role">${isGM?'ГМ':'игрок'}</span>${canKick?`<button class="kick-btn" data-kick="${escapeHTML(player.id)}" title="Выгнать игрока">×</button>`:''}</div>`;
   }).join('');
 }
 function addPlayer(id,name){
   const existing=state.players.find(p=>p.id===id);
-  if(existing){existing.nick=name||existing.nick;return}
-  state.players.push({id,nick:(name||'Игрок').slice(0,24),master:false});
+  if(existing){existing.nick=name||existing.nick;if(!isValidPlayerColor(existing.color))existing.color=allocatePlayerColor(id);return}
+  const player={id,nick:(name||'Игрок').slice(0,24),master:false};player.color=allocatePlayerColor(id);state.players.push(player);
   updatePlayerList();
   broadcastState();
 }
@@ -500,7 +541,7 @@ function hostSetup(){
     $('entryOverlay').classList.add('hidden');
     $('toolsPanel').classList.remove('hidden');
     $('roomCodeHint').textContent='Код комнаты: '+id;
-    state.players=[{id,nick,master:true}];
+    state.players=[{id,nick,master:true,color:MASTER_PLAYER_COLOR}];
     updatePlayerList();renderAll();
     toast('Лобби создано');
   });
@@ -523,18 +564,19 @@ function handleHostMessage(conn,message){
     return;
   }
   if(message.type==='cursor'){
-    const cursor={id,nick:String(message.nick||'Игрок').slice(0,24),x:Number(message.x)||0,y:Number(message.y)||0};
+    const owner=state.players.find(player=>player.id===id);const cursor={id,nick:owner?.nick||String(message.nick||'Игрок').slice(0,24),x:Number(message.x)||0,y:Number(message.y)||0,color:playerColorFor(id)};
     cursors.set(id,cursor);relayToPlayers({type:'cursor',cursor},id);renderCursors();return;
   }
-  if(message.type==='createHero'){
-    if(state.creatures.some(creature=>creature.ownerId===id&&creature.category==='player')){
-      sendSafe(conn,{type:'heroExists'});return;
-    }
+  if(message.type==='createCreature'||message.type==='createHero'){
     const source=message.creature||{};
+    const owner=state.players.find(player=>player.id===id);
+    if(!owner)return;
+    const sizeCategory=Object.prototype.hasOwnProperty.call(CREATURE_SIZE_CELLS,source.sizeCategory)?source.sizeCategory:'medium';
     const creature={
-      id:uid(),name:String(source.name||'Герой').slice(0,50),category:'player',
-      ownerId:id,ownerName:state.players.find(p=>p.id===id)?.nick||'Игрок',
-      x:worldWidth()/2,y:worldHeight()/2,sizeCategory:'medium',image:validImageData(source.image)?source.image:''
+      id:uid(),name:String(source.name||'Существо').slice(0,50),category:'player',
+      ownerId:id,ownerName:owner.nick||'Игрок',ownerColor:playerColorFor(id),
+      x:worldWidth()/2,y:worldHeight()/2,sizeCategory,
+      image:validImageData(source.image)?source.image:''
     };
     state.creatures.push(creature);broadcastState();return;
   }
@@ -603,9 +645,6 @@ function handlePlayerMessage(message){
     if(creature){creature.x=message.x;creature.y=message.y;updateCreatureElement(creature)}
     return;
   }
-  if(message.type==='heroExists'){
-    toast('У тебя уже есть герой в этом лобби');return;
-  }
   if(message.type==='kicked'){
     localPlayerKicked=true;toast(message.message||'Ты удалён из лобби');
     try{if(hostConn)hostConn.close();if(peer)peer.destroy()}catch(e){}
@@ -620,7 +659,17 @@ function replaceState(incoming){
   state.grid=incoming.grid&&typeof incoming.grid==='object'?{...state.grid,...incoming.grid,color:typeof incoming.grid.color==='string'&&/^#[0-9a-f]{6}$/i.test(incoming.grid.color)?incoming.grid.color:'#e1e5e8'}:{...state.grid};
   state.creatures=Array.isArray(incoming.creatures)?incoming.creatures:[];
   state.logs=Array.isArray(incoming.logs)?incoming.logs:[];
-  state.players=Array.isArray(incoming.players)?incoming.players:[];
+  const incomingPlayers=Array.isArray(incoming.players)?incoming.players:[];
+  const usedColors=new Set();
+  state.players=incomingPlayers.map(player=>{
+    let color=isValidPlayerColor(player.color)?player.color:'';
+    if(!color){
+      if(player.master&&!usedColors.has(MASTER_PLAYER_COLOR))color=MASTER_PLAYER_COLOR;
+      else color=PLAYER_COLOR_PALETTE.find(candidate=>!usedColors.has(candidate))||`hsl(${(usedColors.size*137.508)%360} 76% 66%)`;
+    }
+    usedColors.add(color);
+    return {...player,color};
+  });
   updatePlayerList();
 }
 
@@ -727,12 +776,12 @@ function renderCreatures(){
     element.style.left=creature.x+'px';element.style.top=creature.y+'px';
     const tokenSize=creaturePixelSize(creature);
     element.style.width=tokenSize+'px';element.style.height=tokenSize+'px';
+    element.style.setProperty('--owner-color',creatureOwnerColor(creature));
     const canInteract=isMaster?activeMainTab==='creatures':creature.ownerId===myPeerId;
     element.style.pointerEvents=canInteract?'auto':'none';
     if(creature.image){const img=document.createElement('img');img.src=creature.image;img.alt=creature.name||'';element.append(img)}
     else{const span=document.createElement('span');span.className='initial';span.textContent=(creature.name||'?').slice(0,1).toUpperCase();element.append(span)}
     const label=document.createElement('span');label.className='token-name';label.textContent=creature.name||'Существо';
-    label.addEventListener('pointerdown',event=>event.stopPropagation());
     label.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();if(isMaster&&activeMainTab==='creatures')renameCreature(creature.id,label)});
     element.append(label);
     if(canInteract)element.addEventListener('pointerdown',event=>startCreatureDrag(event,creature));
@@ -777,12 +826,12 @@ function renderLists(){
   const neutral=state.creatures.filter(item=>item.category==='neutral');
   const players=state.creatures.filter(item=>item.category==='player');
   $('neutralCreatureList').innerHTML=neutral.length?neutral.map(creature=>creatureRowHTML(creature)).join(''):'<div class="empty-state">Нейтральных существ пока нет</div>';
-  $('playerCreatureList').innerHTML=players.length?groupPlayerCreatures(players):'<div class="empty-state">Игроки ещё не создали героев</div>';
+  $('playerCreatureList').innerHTML=players.length?groupPlayerCreatures(players):'<div class="empty-state">Игроки ещё не создали существ</div>';
   bindCreatureRows();
 }
 function creatureRowHTML(creature){
   const owner=creature.category==='player'&&creature.ownerName?`<span class="layer-meta">${escapeHTML(creature.ownerName)}</span>`:'';
-  return `<div class="creature-row ${selectedIs('creature',creature.id)?'selected':''}" data-creature-row="${escapeHTML(creature.id)}"><span class="creature-dot ${creature.category==='player'?'hero':''}"></span><span class="layer-name creature-layer-name" data-creature-name="${escapeHTML(creature.id)}">${escapeHTML(creature.name||'Существо')}</span>${owner}</div>`;
+  return `<div class="creature-row ${selectedIs('creature',creature.id)?'selected':''}" data-creature-row="${escapeHTML(creature.id)}"><span class="creature-dot ${creature.category==='player'?'hero':''}" style="background:${escapeHTML(creatureOwnerColor(creature))}"></span><span class="layer-name creature-layer-name" data-creature-name="${escapeHTML(creature.id)}">${escapeHTML(creature.name||'Существо')}</span>${owner}</div>`;
 }
 function groupPlayerCreatures(creatures){
   const groups=new Map();
@@ -898,11 +947,9 @@ function startCreatureDrag(event,creature){
   if(isMaster&&activeMainTab!=='creatures')return;
   if(!isMaster&&creature.ownerId!==myPeerId)return;
   event.preventDefault();event.stopPropagation();
-  if(!selectedIs('creature',creature.id)){
-    selected={type:'creature',id:creature.id};
-    document.querySelectorAll('.creature-token').forEach(token=>token.classList.toggle('selected',token.dataset.id===creature.id));
-    renderLists();
-  }
+  selected={type:'creature',id:creature.id};
+  document.querySelectorAll('.creature-token').forEach(token=>token.classList.toggle('selected',token.dataset.id===creature.id));
+  renderLists();
   const start=screenToWorld(event.clientX,event.clientY);
   const origin={x:creature.x,y:creature.y};
   const element=event.currentTarget;
@@ -963,17 +1010,19 @@ async function addNeutralCreature(){
   let image='';
   try{if($('neutralImage').files[0])image=(await readImage($('neutralImage').files[0],450)).data}
   catch(error){return toast('Не удалось загрузить изображение существа')}
-  const creature={id:uid(),name,category:'neutral',ownerId:null,ownerName:'',x:worldWidth()/2,y:worldHeight()/2,sizeCategory:$('neutralSize').value||'medium',image};
+  const gm=state.players.find(player=>player.master);const creature={id:uid(),name,category:'neutral',ownerId:null,ownerName:'',ownerColor:gm?playerColorFor(gm.id):MASTER_PLAYER_COLOR,x:worldWidth()/2,y:worldHeight()/2,sizeCategory:$('neutralSize').value||'medium',image};
   state.creatures.push(creature);selected={type:'creature',id:creature.id};$('neutralName').value='';$('neutralImage').value='';renderAll();broadcastState();
 }
-async function createPlayerHero(){
+async function createPlayerCreature(){
   if(isMaster)return;
-  const name=$('heroName').value.trim();if(!name)return toast('Укажи имя героя');
+  const name=$('playerCreatureName').value.trim();if(!name)return toast('Укажи имя существа');
   let image='';
-  try{if($('heroImage').files[0])image=(await readImage($('heroImage').files[0],450)).data}
-  catch(error){return toast('Не удалось загрузить портрет')}
-  sendToHost({type:'createHero',creature:{name,image}});
-  $('heroName').value='';$('heroImage').value='';toast('Запрос на создание героя отправлен мастеру');
+  try{if($('playerCreatureImage').files[0])image=(await readImage($('playerCreatureImage').files[0],450)).data}
+  catch(error){return toast('Не удалось загрузить изображение существа')}
+  const sizeCategory=$('playerCreatureSize').value||'medium';
+  sendToHost({type:'createCreature',creature:{name,image,sizeCategory}});
+  $('playerCreatureName').value='';$('playerCreatureImage').value='';$('playerCreatureSize').value='medium';
+  toast('Запрос на создание существа отправлен мастеру');
 }
 
 /* -----------------------------
@@ -1142,9 +1191,9 @@ $('board').addEventListener('contextmenu',event=>{
 function sendCursor(event){
   if(!myPeerId)return;const now=performance.now();if(now-lastCursorAt<35)return;lastCursorAt=now;
   const point=screenToWorld(event.clientX,event.clientY);
-  const cursor={id:myPeerId,nick,x:point.x,y:point.y,color:isMaster?'#efc36b':'#70c7a6'};
+  const cursor={id:myPeerId,nick,x:point.x,y:point.y,color:playerColorFor(myPeerId)};
   cursors.set(myPeerId,cursor);renderCursors();
-  const packet={type:'cursor',nick,x:point.x,y:point.y,color:cursor.color};
+  const packet={type:'cursor',nick,x:point.x,y:point.y};
   if(isMaster)relayToPlayers({type:'cursor',cursor});else sendToHost(packet);
 }
 
@@ -1229,7 +1278,7 @@ document.querySelectorAll('[data-grid-color]').forEach(button=>button.addEventLi
 $('gridCustomColor').addEventListener('input',event=>setGridColor(event.target.value));
 $('backgroundFiles').addEventListener('change',event=>addBackgroundFiles(event.target.files));
 $('addNeutral').addEventListener('click',addNeutralCreature);
-$('createHero').addEventListener('click',createPlayerHero);
+$('createCreature').addEventListener('click',createPlayerCreature);
 
 /* -----------------------------
    Кубики и общий журнал
