@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Костяной стол — D&D Battleboard P2P</title>
+<style>
+:root{--bg:#111316;--panel:#1a1e22;--line:#343b43;--gold:#d8ad62;--text:#eee9df;--muted:#a6a39c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25272a,#101214 70%);color:var(--text);font:15px/1.45 system-ui,Segoe UI,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{background:#343a40;color:var(--text);border:1px solid #4a5159;border-radius:8px;padding:9px 12px;cursor:pointer}button:hover{border-color:var(--gold);background:#41464b}button.primary{background:#76552c;border-color:#a47b40}button.danger{background:#572e30;border-color:#844448}input,select{background:#101316;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px;min-width:0}label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}.hidden{display:none!important}
+header{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#15181bdc;position:sticky;top:0;z-index:5}.brand{font-family:Georgia,serif;font-size:21px;color:var(--gold)}.brand small{font:11px system-ui;color:var(--muted);display:block;letter-spacing:2px}.topright{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+main{max-width:1600px;margin:auto;padding:16px;display:grid;grid-template-columns:260px minmax(300px,1fr) 280px;gap:14px}.panel{background:linear-gradient(160deg,#20252a,#181c20);border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.panel h2{font:17px Georgia,serif;color:var(--gold);margin:0 0 12px}.panel h3{font-size:13px;color:#d9c9aa;margin:16px 0 7px}.field{margin-bottom:8px}.field input,.field select{width:100%}.row{display:flex;gap:7px;align-items:center}.row>*{flex:1}.small{font-size:12px;color:var(--muted)}.notice{padding:9px;background:#29251d;border:1px solid #645033;border-radius:8px;color:#e5c88e;font-size:12px;margin:8px 0}
+#boardWrap{position:relative;background:#090b0d;border:1px solid #45413a;border-radius:10px;overflow:hidden;min-height:520px;display:flex;align-items:center;justify-content:center}#board{position:relative;width:100%;height:min(72vh,760px);min-height:520px;background:#17191b center/contain no-repeat;overflow:hidden;touch-action:none}#grid{position:absolute;inset:0;pointer-events:none;opacity:.55}
+#grid.square{background-image:linear-gradient(to right,#c9d0d055 1px,transparent 1px),linear-gradient(to bottom,#c9d0d055 1px,transparent 1px);background-size:40px 40px}
+#grid.hex{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='45'%3E%3Cpath d='M13 1 L39 1 L51 22.5 L39 44 L13 44 L1 22.5 Z' fill='none' stroke='%23d9dedb' stroke-opacity='.45' stroke-width='1'/%3E%3C/svg%3E");background-size:52px 45px}
+.token{position:absolute;width:52px;height:52px;border-radius:50%;border:2px solid #e1c27e;background:#313942;box-shadow:0 3px 12px #000b;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);cursor:grab;user-select:none;z-index:2;overflow:hidden}.token img{width:100%;height:100%;object-fit:cover}.token .initial{font:bold 20px Georgia;color:white}.token.enemy{border-color:#d16b65}.token.hero{border-color:#74b8a1}.token.selected{outline:3px solid var(--gold);outline-offset:3px}.token .tag{position:absolute;bottom:-1px;left:0;right:0;background:#000c;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden}
+.boardbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}.boardbar .row{flex:0 1 auto}.dice{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dice button{padding:8px 2px;font-weight:700}.log{height:260px;overflow:auto;background:#111518;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}.logline{padding:6px 2px;border-bottom:1px solid #ffffff0d}.logline b{color:var(--gold)}
+.overlay{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10;padding:15px}.dialog{width:min(440px,100%);background:#20252a;border:1px solid #66563d;border-radius:14px;padding:22px;box-shadow:0 20px 70px #000}.dialog h1{font:25px Georgia;color:var(--gold);margin:0 0 6px}.dialog p{color:var(--muted);font-size:13px}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#292f34;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;z-index:20;display:none}
+@media(max-width:1050px){main{grid-template-columns:230px minmax(280px,1fr)}main aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.log{height:190px}}
+@media(max-width:700px){header{padding:0 12px}.topright #connection{display:none}main{display:flex;flex-direction:column;padding:9px}#board{height:58vh;min-height:390px}main aside:last-child{display:block}}
+</style>
+</head>
+<body>
+<header><div class="brand">КОСТЯНОЙ СТОЛ <small>D&D · PEER-TO-PEER BATTLEBOARD</small></div><div class="topright"><span id="connection">● не подключено</span><span id="roomLabel"></span><button id="copyLink" class="hidden">Скопировать ссылку</button></div></header>
+<main id="app" class="hidden">
+<aside class="panel">
+<h2>Инструменты мастера</h2>
+<div id="masterTools">
+<div class="field"><label>Изображение поля боя</label><input id="mapFile" type="file" accept="image/*"></div>
+<div class="field"><label>Тип сетки</label><select id="gridType"><option value="square">Квадратная</option><option value="hex">Гексы</option><option value="none">Без сетки</option></select></div>
+<div class="field"><label>Размер ячейки (px)</label><input id="gridSize" type="number" min="10" max="200" value="40"></div>
+<div class="field"><label>Прозрачность сетки</label><input id="gridOpacity" type="range" min="0" max="100" value="55"></div>
+<div class="row"><button id="gridSmaller">− сетка</button><button id="gridLarger">+ сетка</button></div>
+<h3>Создать миниатюру</h3>
+<div class="field"><label>Имя персонажа</label><input id="tokenName" placeholder="Например, Гоблин"></div>
+<div class="row"><div><label>Тип</label><select id="tokenType"><option value="enemy">Враг</option><option value="hero">Герой</option></select></div><div><label>Размер</label><select id="tokenSize"><option value="40">Малый</option><option value="52" selected>Средний</option><option value="72">Большой</option><option value="96">Огромный</option></select></div></div>
+<div class="field"><label>Изображение миниатюры</label><input id="tokenFile" type="file" accept="image/*"></div>
+<button id="addToken" class="primary" style="width:100%">＋ Добавить на поле</button>
+<p class="small">Перетаскивай миниатюры мышью или пальцем. Выбери миниатюру и нажми Delete для удаления.</p>
+</div>
+<div id="playerNote" class="notice hidden">Ты подключён как игрок. В этой версии двигать и добавлять миниатюры может мастер.</div>
+<h3>Участники лобби</h3><div id="players" class="small">Пока никого нет</div>
+</aside>
+<section>
+<div class="boardbar"><span class="small">ПОЛЕ БОЯ · <span id="boardInfo"></span></span><div class="row"><button id="fitBoard">Подогнать</button><button id="clearMap" class="danger master-only">Очистить фон</button></div></div>
+<div id="boardWrap"><div id="board"><div id="grid" class="square"></div><div id="tokens"></div></div></div>
+<p class="small">Состояние синхронизируется напрямую между браузером мастера и игроками. Мастер должен оставаться онлайн.</p>
+</section>
+<aside class="panel">
+<h2>Броски кубиков</h2><div class="dice">
+<button data-die="4">d4</button><button data-die="6">d6</button><button data-die="8">d8</button><button data-die="10">d10</button>
+<button data-die="12">d12</button><button data-die="20">d20</button><button data-die="100">d100</button><button id="advantage">Преимущество</button>
+</div>
+<div class="field"><label>Модификатор</label><input id="modifier" type="number" value="0"></div>
+<div class="field"><label>Комментарий к броску</label><input id="rollNote" placeholder="Атака мечом, спасбросок..."></div>
+<div id="lastRoll" class="notice">Ожидаем первый бросок…</div>
+<h3>Журнал бросков</h3><div id="log" class="log"></div>
+<button id="clearLog" class="danger master-only" style="margin-top:8px">Очистить журнал</button>
+</aside></main>
+<div id="welcome" class="overlay"><div class="dialog">
+<h1>Костяной стол</h1><p>Сетевая игра без Supabase и базы данных. Соединение устанавливается напрямую через PeerJS.</p>
+<div class="notice">Для связи используется публичный PeerJS signaling server только для знакомства участников. Карта, броски и состояние лобби передаются между браузерами.</div>
+<div class="field"><label>Твой ник</label><input id="nickname" maxlength="24" placeholder="Например, Серый маг"></div>
+<div id="joinArea" class="field"><label>Код лобби / ID мастера</label><input id="roomCode" placeholder="Вставь код из ссылки"></div>
+<button id="createRoom" class="primary" style="width:100%;margin:5px 0">Создать лобби (я мастер)</button>
+<button id="joinRoom" style="width:100%">Подключиться к лобби</button>
+</div></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+let peer=null, hostConn=null, peers=new Map(), roomId='',nick='',isMaster=false, state={gridType:'square',gridSize:40,gridOpacity:55,mapUrl:'',tokens:[],logs:[],players:[]}, selected=null, dragging=null;
+const $=id=>document.getElementById(id);
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function snapshot(){return JSON.parse(JSON.stringify(state))}
+function render(){
+ $('grid').className=state.gridType==='none'?'':' '+state.gridType;
+ $('grid').style.backgroundSize=state.gridType==='hex'?`${state.gridSize*1.3}px ${state.gridSize*1.125}px`:`${state.gridSize}px ${state.gridSize}px`;
+ $('grid').style.opacity=state.gridOpacity/100;$('board').style.backgroundImage=state.mapUrl?`url("${state.mapUrl}")`:'none';
+ $('gridType').value=state.gridType;$('gridSize').value=state.gridSize;$('gridOpacity').value=state.gridOpacity;
+ $('boardInfo').textContent=`${state.gridType==='hex'?'Гексы':state.gridType==='square'?'Квадраты':'Без сетки'} · ${state.gridSize}px`;
+ $('tokens').innerHTML='';
+ state.tokens.forEach(t=>{const el=document.createElement('div');el.className=`token ${t.type} ${selected===t.id?'selected':''}`;el.dataset.id=t.id;el.style.left=t.x+'%';el.style.top=t.y+'%';el.style.width=t.size+'px';el.style.height=t.size+'px';
+ if(t.image){const img=document.createElement('img');img.src=t.image;el.append(img)}else{const sp=document.createElement('span');sp.className='initial';sp.textContent=(t.name||'?').slice(0,1).toUpperCase();el.append(sp)}
+ const tag=document.createElement('span');tag.className='tag';tag.textContent=t.name;el.append(tag);el.addEventListener('pointerdown',startDrag);el.addEventListener('click',()=>{selected=t.id;render()});$('tokens').append(el)});
+ $('log').innerHTML=state.logs.slice(-120).reverse().map(l=>`<div class="logline"><b>${esc(l.nick)}</b> · ${esc(l.time)}<br>${esc(l.text)}</div>`).join('');
+ $('players').innerHTML=state.players.map(p=>`• ${esc(p.nick)} ${p.master?'(мастер)':''}`).join('<br>')||'Пока никого нет';
+}
+function broadcast(){if(!isMaster)return;const msg={type:'state',state:snapshot()};for(const c of peers.values())if(c.open)c.send(msg)}
+function update(){render();broadcast()}
+function sendToHost(msg){if(hostConn?.open)hostConn.send(msg);else toast('Нет соединения с мастером')}
+function addPlayer(id,name){if(state.players.some(p=>p.id===id))return;state.players.push({id,nick:name,master:false});peers.set(id,peers.get(id));broadcast();render()}
+function removePlayer(id){state.players=state.players.filter(p=>p.id!==id);peers.delete(id);broadcast();render()}
+function hostSetup(){
+ peer=new Peer(undefined,{debug:1});
+ peer.on('open',id=>{roomId=id;$('welcome').classList.add('hidden');$('app').classList.remove('hidden');$('roomLabel').textContent='Лобби · '+id.slice(0,9);$('copyLink').classList.remove('hidden');$('connection').textContent='● мастер онлайн';history.replaceState({},'',`?room=${encodeURIComponent(id)}`);render()});
+ peer.on('connection',conn=>{
+  peers.set(conn.peer,conn);
+  conn.on('data',msg=>{
+   if(msg.type==='hello'){addPlayer(conn.peer,msg.nick);conn.send({type:'welcome',state:snapshot(),hostNick:nick});}
+   if(msg.type==='roll'){state.logs.push(msg.roll);update()}
+  });
+  conn.on('close',()=>removePlayer(conn.peer));
+  conn.on('error',()=>removePlayer(conn.peer));
+ });
+ peer.on('disconnected',()=>{$('connection').textContent='● переподключение…';peer.reconnect()});
+ peer.on('error',e=>toast('Ошибка PeerJS: '+e.type));
+}
+function joinSetup(id){
+ peer=new Peer(undefined,{debug:1});
+ peer.on('open',()=>{hostConn=peer.connect(id,{reliable:true});hostConn.on('open',()=>{hostConn.send({type:'hello',nick});$('connection').textContent='● подключено к мастеру'});hostConn.on('data',msg=>{if(msg.type==='welcome'||msg.type==='state'){state=msg.state;render();if(msg.type==='welcome'){$('welcome').classList.add('hidden');$('app').classList.remove('hidden');$('roomLabel').textContent='Игрок · '+nick;$('playerNote').classList.remove('hidden');document.querySelectorAll('.master-only').forEach(e=>e.classList.add('hidden'));render()}}});hostConn.on('close',()=>{$('connection').textContent='● мастер отключился';toast('Соединение с мастером потеряно')});hostConn.on('error',()=>toast('Не удалось соединиться с мастером'))});
+ peer.on('error',e=>toast(e.type==='peer-unavailable'?'Лобби не найдено или мастер офлайн':'Ошибка PeerJS: '+e.type));
+}
+$('createRoom').onclick=()=>{nick=$('nickname').value.trim().slice(0,24);if(!nick)return toast('Введи ник');isMaster=true;hostSetup()};
+$('joinRoom').onclick=()=>{nick=$('nickname').value.trim().slice(0,24);roomId=$('roomCode').value.trim();if(!nick||!roomId)return toast('Укажи ник и ID лобби');isMaster=false;joinSetup(roomId)};
+const params=new URLSearchParams(location.search);if(params.get('room')){$('roomCode').value=params.get('room');$('joinArea').querySelector('label').textContent='ID мастера из ссылки'}
+$('copyLink').onclick=async()=>{const url=location.origin+location.pathname+'?room='+encodeURIComponent(roomId);try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована')}catch(e){prompt('Скопируй ссылку:',url)}};
+$('gridType').onchange=e=>{if(isMaster){state.gridType=e.target.value;update()}};
+$('gridSize').onchange=e=>{if(isMaster){state.gridSize=Math.max(10,Math.min(200,+e.target.value||40));update()}};
+$('gridOpacity').oninput=e=>{if(isMaster){state.gridOpacity=+e.target.value;update()}};
+$('gridSmaller').onclick=()=>{state.gridSize=Math.max(10,state.gridSize-5);update()};
+$('gridLarger').onclick=()=>{state.gridSize=Math.min(200,state.gridSize+5);update()};
+function readImage(file,max=1400){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL('image/jpeg',.78))};img.onerror=reject;img.src=url})}
+$('mapFile').onchange=async e=>{if(!isMaster||!e.target.files[0])return;try{state.mapUrl=await readImage(e.target.files[0],1800);update();toast('Карта отправлена участникам')}catch(err){toast('Не удалось открыть изображение')}};
+$('clearMap').onclick=()=>{state.mapUrl='';update()};
+$('addToken').onclick=async()=>{const name=$('tokenName').value.trim();if(!name)return toast('Укажи имя миниатюры');let image='';try{if($('tokenFile').files[0])image=await readImage($('tokenFile').files[0],350);state.tokens.push({id:crypto.randomUUID(),name,type:$('tokenType').value,size:+$('tokenSize').value,x:50,y:50,image});$('tokenName').value='';$('tokenFile').value='';update()}catch(e){toast('Не удалось загрузить изображение')}};
+function startDrag(e){if(!isMaster)return;const el=e.currentTarget,t=state.tokens.find(x=>x.id===el.dataset.id);if(!t)return;e.preventDefault();selected=t.id;el.setPointerCapture(e.pointerId);
+ const move=ev=>{const r=$('board').getBoundingClientRect();t.x=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));t.y=Math.max(0,Math.min(100,(ev.clientY-r.top)/r.height*100));el.style.left=t.x+'%';el.style.top=t.y+'%'};
+ const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);render();broadcast()};el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+document.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&selected&&isMaster&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){state.tokens=state.tokens.filter(t=>t.id!==selected);selected=null;update()}});
+function roll(sides,adv=false){const a=1+Math.floor(Math.random()*sides),b=adv?1+Math.floor(Math.random()*sides):null,base=adv?Math.max(a,b):a,mod=+$('modifier').value||0,total=base+mod,note=$('rollNote').value.trim();const text=`${adv?'Преимущество · ':''}d${sides}: ${adv?`${a} и ${b} → `:''}${base}${mod?` ${mod>0?'+':''}${mod}`:''} = ${total}${note?' · '+note:''}`;const entry={nick,time:new Date().toLocaleTimeString(),text};if(isMaster){state.logs.push(entry);update()}else sendToHost({type:'roll',roll:entry});$('lastRoll').textContent=`${nick}: ${text}`}
+document.querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>roll(+b.dataset.die));$('advantage').onclick=()=>roll(20,true);
+$('clearLog').onclick=()=>{if(isMaster){state.logs=[];update()}};
+$('fitBoard').onclick=()=>toast('Карта вписана в рабочую область');
+</script></body></html>
