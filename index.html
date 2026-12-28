@@ -54,13 +54,14 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 .creature-token.selected{outline:3px solid var(--owner-color,#65a8ff);outline-offset:3px}
 .creature-token img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .creature-token .initial{font:bold 20px Georgia,serif;color:#fff;pointer-events:none}
-.creature-token .token-name{position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:text}
+.creature-token .token-name{position:absolute;left:0;right:0;bottom:0;padding:1px 2px;background:#000c;color:#fff;font-size:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;cursor:default}
 .remote-cursor{position:absolute;transform:translate(0,0);white-space:nowrap;color:#fff;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
 .remote-cursor:before{content:"";display:inline-block;width:11px;height:15px;margin-right:4px;vertical-align:-3px;background:var(--cursor-color,#f0c45f);clip-path:polygon(0 0,100% 70%,55% 78%,35% 100%)}
 
 /* Единственные быстрые кнопки поверх карты */
-#hamburger{position:fixed;z-index:40;left:14px;top:13px;width:42px;height:42px;padding:8px;border:1px solid #ffffff2b;border-radius:9px;background:rgba(20,23,26,.88);backdrop-filter:blur(10px);display:flex;flex-direction:column;justify-content:center;gap:5px}
+#hamburger{position:fixed;z-index:40;right:14px;left:auto;top:13px;width:42px;height:42px;padding:8px;border:1px solid #ffffff2b;border-radius:9px;background:rgba(20,23,26,.88);backdrop-filter:blur(10px);display:flex;flex-direction:column;justify-content:center;gap:5px}
 #hamburger span{display:block;height:3px;width:24px;border-radius:3px;background:#f2eee6}
+#toolsToggle{position:fixed;z-index:40;left:14px;top:13px;width:42px;height:42px;padding:0;border:1px solid #ffffff2b;border-radius:9px;background:rgba(20,23,26,.88);backdrop-filter:blur(10px);font-size:21px;line-height:1}
 #diceToggle{position:fixed;z-index:40;right:14px;bottom:14px;top:auto;width:42px;height:42px;padding:0;border:1px solid #ffffff2b;border-radius:9px;background:rgba(20,23,26,.88);backdrop-filter:blur(10px);font-size:19px}
 
 /* Редакторская боковая панель */
@@ -120,7 +121,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 #playerHeroView{padding-top:2px}
 
 /* Попап участников */
-#playersPopup{left:14px;top:64px;width:270px;max-height:65vh;overflow:auto;padding:12px;z-index:50}
+#playersPopup{right:14px;left:auto;top:64px;width:270px;max-height:65vh;overflow:auto;padding:12px;z-index:50}
 #playersPopup h3{margin:0;color:var(--gold);font:16px Georgia,serif}
 .player-entry{display:flex;align-items:center;gap:8px;padding:8px 3px;border-bottom:1px solid #ffffff12}
 .player-entry:last-child{border-bottom:0}
@@ -156,9 +157,10 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 
 @media(max-width:650px){
   #toolsPanel{left:8px;top:59px;width:min(292px,calc(100vw - 16px));max-height:calc(100vh - 68px)}
-  #playersPopup{left:8px;top:59px;width:min(270px,calc(100vw - 16px))}
+  #playersPopup{right:8px;left:auto;top:59px;width:min(270px,calc(100vw - 16px))}
   #dicePanel{right:8px;top:59px;width:min(260px,calc(100vw - 16px));max-height:calc(100vh - 68px)}
-  #hamburger{left:8px;top:8px}
+  #hamburger{right:8px;left:auto;top:8px}
+  #toolsToggle{left:8px;top:8px}
   #diceToggle{right:8px;bottom:8px;top:auto}
 }
 </style>
@@ -174,16 +176,13 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
   </div>
 </div>
 
+<button id="toolsToggle" type="button" title="Скрыть/показать инструменты" aria-label="Скрыть или показать инструменты">⚙</button>
 <button id="hamburger" title="Участники" aria-label="Участники">
   <span></span><span></span><span></span>
 </button>
 <button id="diceToggle" title="Кубики" aria-label="Кубики">🎲</button>
 
 <aside id="toolsPanel" class="floating-panel hidden">
-  <div class="panel-title">
-    <h2 id="toolsTitle">Инструменты</h2>
-  </div>
-
   <div id="gmTools">
     <div class="tabs">
       <button class="tab active" data-main-tab="environment">Окружение</button>
@@ -390,7 +389,7 @@ let localPlayerKicked=false;
 const $=id=>document.getElementById(id);
 const state={
   backgrounds:[],
-  grid:{id:'battle-grid',enabled:true,type:'square',x:80,y:80,cols:24,rows:18,cellSize:50,opacity:55,color:'#e1e5e8'},
+  grid:{id:'battle-grid',enabled:true,type:'hex',x:80,y:80,cols:24,rows:18,cellSize:50,opacity:55,color:'#e1e5e8'},
   creatures:[],
   logs:[],
   players:[]
@@ -578,7 +577,10 @@ function handleHostMessage(conn,message){
       x:worldWidth()/2,y:worldHeight()/2,sizeCategory,
       image:validImageData(source.image)?source.image:''
     };
-    state.creatures.push(creature);broadcastState();return;
+    state.creatures.push(creature);
+    renderAll();
+    broadcastState();
+    return;
   }
   if(message.type==='creatureMove'){
     const creature=state.creatures.find(item=>item.id===message.id&&item.ownerId===id&&item.category==='player');
@@ -782,7 +784,6 @@ function renderCreatures(){
     if(creature.image){const img=document.createElement('img');img.src=creature.image;img.alt=creature.name||'';element.append(img)}
     else{const span=document.createElement('span');span.className='initial';span.textContent=(creature.name||'?').slice(0,1).toUpperCase();element.append(span)}
     const label=document.createElement('span');label.className='token-name';label.textContent=creature.name||'Существо';
-    label.addEventListener('dblclick',event=>{event.preventDefault();event.stopPropagation();if(isMaster&&activeMainTab==='creatures')renameCreature(creature.id,label)});
     element.append(label);
     if(canInteract)element.addEventListener('pointerdown',event=>startCreatureDrag(event,creature));
     if(isMaster&&activeMainTab==='creatures')element.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();selectObject('creature',creature.id);showCreatureMenu(event.clientX,event.clientY,creature.id)});
@@ -852,7 +853,7 @@ function bindCreatureRows(){
       if(!isMaster||activeMainTab!=='creatures')return;
       event.preventDefault();event.stopPropagation();renameCreature(id,nameElement);
     });
-    row.addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='creatures')return;event.preventDefault();selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id)});
+    row.addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='creatures')return;event.preventDefault();selectObject('creature',id);showCreatureMenu(event.clientX,event.clientY,id,true)});
   });
 }
 function renderDiceLog(){
@@ -1078,7 +1079,7 @@ function renameCreature(id,anchor=null){
   if(activeRenameEditor){activeRenameEditor.cancel();}
   if(!anchor){
     const safeId=CSS.escape(id);
-    anchor=document.querySelector(`.creature-token[data-id="${safeId}"] .token-name`)||document.querySelector(`[data-creature-name="${safeId}"]`);
+    anchor=document.querySelector(`[data-creature-name="${safeId}"]`);
   }
   if(!anchor)return;
   const rect=anchor.getBoundingClientRect();
@@ -1109,12 +1110,12 @@ function renameCreature(id,anchor=null){
   input.addEventListener('blur',()=>finish(true));
   requestAnimationFrame(()=>{input.focus();input.select()});
 }
-function showCreatureMenu(x,y,id){
-  showContextMenu(x,y,[
-    {label:'Переименовать',action:()=>renameCreature(id)},
-    {label:'Копировать существо',action:()=>duplicateCreature(id)},
-    {label:'Удалить существо',danger:true,action:()=>deleteCreature(id)}
-  ],{type:'creature',id});
+function showCreatureMenu(x,y,id,fromTools=false){
+  const items=[];
+  if(fromTools)items.push({label:'Переименовать',action:()=>renameCreature(id)});
+  items.push({label:'Копировать существо',action:()=>duplicateCreature(id)});
+  items.push({label:'Удалить существо',danger:true,action:()=>deleteCreature(id)});
+  showContextMenu(x,y,items,{type:'creature',id});
 }
 
 /* -----------------------------
@@ -1213,6 +1214,11 @@ function setCreatureTab(tab){
   document.querySelectorAll('[data-creature-tab]').forEach(button=>button.classList.toggle('active',button.dataset.creatureTab===tab));
   $('neutralCreaturesView').classList.toggle('hidden',tab!=='neutral');$('playerCreaturesView').classList.toggle('hidden',tab!=='players');
 }
+$('toolsToggle').addEventListener('click',()=>{
+  $('toolsPanel').classList.toggle('hidden');
+  if($('toolsPanel').classList.contains('hidden'))$('gridColorPopup').classList.add('hidden');
+  hideContextMenu();
+});
 $('hamburger').addEventListener('click',()=>{$('playersPopup').classList.toggle('hidden');hideContextMenu()});
 $('diceToggle').addEventListener('click',()=>{$('dicePanel').classList.toggle('hidden')});
 $('hideDice').addEventListener('click',()=>$('dicePanel').classList.add('hidden'));
