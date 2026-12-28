@@ -212,20 +212,18 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
       </div>
       <div id="gridList" class="layer-list"></div>
       <div id="gridControls">
-        <label for="gridExtent">Размер сетки (клеток по ширине)</label>
-        <div class="grid-extent-line">
-          <button id="gridMinus" title="Уменьшить сетку на одну клетку">−</button>
-          <input id="gridExtent" type="number" min="1" max="200" value="24" inputmode="numeric">
-          <button id="gridPlus" title="Добавить одну клетку">+</button>
-        </div>
         <label for="gridCellSize">Размер клетки (px)</label>
-        <input id="gridCellSize" type="number" min="10" max="200" value="50">
+        <div class="grid-extent-line">
+          <button id="gridMinus" title="Уменьшить размер клетки на 5 px">−</button>
+          <input id="gridCellSize" type="number" min="10" max="200" step="1" value="50" inputmode="numeric">
+          <button id="gridPlus" title="Увеличить размер клетки на 5 px">+</button>
+        </div>
         <label for="gridOpacity">Прозрачность и цвет сетки</label>
         <div class="grid-opacity-row">
           <input id="gridOpacity" type="range" min="0" max="100" value="55">
           <button id="gridColorButton" class="palette-button" type="button" title="Выбрать цвет сетки" aria-label="Выбрать цвет сетки"><span id="gridColorSwatch" class="palette-swatch-indicator"></span></button>
         </div>
-        <p class="hint">Кнопки − и + добавляют или убирают клетки, не меняя размер одной клетки. Сетку можно перемещать и расширять за уголок. Скрытие и тип сетки доступны через контекстное меню.</p>
+        <p class="hint">Кнопки − и + меняют размер клетки с шагом 5 px. Сетка сохраняет число клеток; её границы можно менять за уголок. Скрытие и тип сетки доступны через контекстное меню.</p>
       </div>
 
     </section>
@@ -249,10 +247,12 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
           <div class="field">
             <label for="neutralSize">Размер</label>
             <select id="neutralSize">
-              <option value="40">Малый</option>
-              <option value="52" selected>Средний</option>
-              <option value="72">Большой</option>
-              <option value="96">Огромный</option>
+              <option value="tiny">Крошечный · 2,5 фута</option>
+              <option value="small">Маленький · 5 футов</option>
+              <option value="medium" selected>Средний · 5 футов</option>
+              <option value="large">Большой · 10 футов</option>
+              <option value="huge">Огромный · 15 футов</option>
+              <option value="gargantuan">Громадный · 20+ футов</option>
             </select>
           </div>
           <div class="field">
@@ -260,6 +260,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
             <input id="neutralImage" type="file" accept="image/*">
           </div>
         </div>
+        <p class="hint">1 клетка = 5 футов. Размер существа автоматически масштабируется вместе с размером клетки.</p>
         <button id="addNeutral" class="primary" style="width:100%">＋ Добавить на поле</button>
       </div>
       <div id="playerCreaturesView" class="hidden">
@@ -383,6 +384,38 @@ const state={
   players:[]
 };
 
+// Размеры D&D: одна клетка сетки соответствует 5 футам.
+// Громадный размер начинается с 20×20 футов (4 клетки) и может быть увеличен позже.
+const CREATURE_SIZE_CELLS=Object.freeze({
+  tiny:0.5,
+  small:1,
+  medium:1,
+  large:2,
+  huge:3,
+  gargantuan:4
+});
+const CREATURE_SIZE_LABELS=Object.freeze({
+  tiny:'Крошечный',
+  small:'Маленький',
+  medium:'Средний',
+  large:'Большой',
+  huge:'Огромный',
+  gargantuan:'Громадный'
+});
+function creatureSizeCategory(creature){
+  if(creature&&CREATURE_SIZE_CELLS[creature.sizeCategory])return creature.sizeCategory;
+  // Совместимость с более ранними сохранёнными объектами, где размер был задан в px.
+  const legacy=Number(creature&&creature.size)||52;
+  if(legacy>=90)return 'huge';
+  if(legacy>=65)return 'large';
+  if(legacy<=42)return 'small';
+  return 'medium';
+}
+function creaturePixelSize(creature){
+  const category=creatureSizeCategory(creature);
+  return Math.max(1,Number(state.grid.cellSize)||50)*(CREATURE_SIZE_CELLS[category]||1);
+}
+
 function uid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 function deepCopy(value){return JSON.parse(JSON.stringify(value))}
 function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
@@ -501,7 +534,7 @@ function handleHostMessage(conn,message){
     const creature={
       id:uid(),name:String(source.name||'Герой').slice(0,50),category:'player',
       ownerId:id,ownerName:state.players.find(p=>p.id===id)?.nick||'Игрок',
-      x:worldWidth()/2,y:worldHeight()/2,size:52,image:validImageData(source.image)?source.image:''
+      x:worldWidth()/2,y:worldHeight()/2,sizeCategory:'medium',image:validImageData(source.image)?source.image:''
     };
     state.creatures.push(creature);broadcastState();return;
   }
@@ -672,7 +705,6 @@ function renderGrid(){
   document.querySelectorAll('[data-grid-color]').forEach(button=>button.classList.toggle('active',button.dataset.gridColor.toLowerCase()===color.toLowerCase()));
   $('gridOpacity').value=grid.opacity;
   $('gridCellSize').value=grid.cellSize;
-  $('gridExtent').value=grid.cols;
   if(canEdit&&selectedIs('grid',grid.id)){
     element.classList.add('grid-selected');
     const handle=document.createElement('div');handle.className='grid-resize';handle.title='Добавить клетки изменением размера';
@@ -693,7 +725,8 @@ function renderCreatures(){
     element.className=`creature-token ${creature.category==='player'?'hero':'enemy'}${selectedIs('creature',creature.id)?' selected':''}`;
     element.dataset.id=creature.id;
     element.style.left=creature.x+'px';element.style.top=creature.y+'px';
-    element.style.width=(creature.size||52)+'px';element.style.height=(creature.size||52)+'px';
+    const tokenSize=creaturePixelSize(creature);
+    element.style.width=tokenSize+'px';element.style.height=tokenSize+'px';
     const canInteract=isMaster?activeMainTab==='creatures':creature.ownerId===myPeerId;
     element.style.pointerEvents=canInteract?'auto':'none';
     if(creature.image){const img=document.createElement('img');img.src=creature.image;img.alt=creature.name||'';element.append(img)}
@@ -739,7 +772,7 @@ function renderLists(){
   $('gridList').innerHTML=`<div class="layer-row ${selectedIs('grid',grid.id)?'selected':''}" id="gridRow"><span class="layer-icon">▦</span><span class="layer-name">Сетка · ${grid.type==='hex'?'гексы':'квадраты'}</span><span class="layer-meta">${grid.enabled?`${grid.cols}×${grid.rows}`:'скрыта'}</span></div>`;
   $('gridRow').addEventListener('click',()=>{if(!isMaster||activeMainTab!=='environment')return;if(selectedIs('grid',grid.id))clearSelection();else selectObject('grid',grid.id)});
   $('gridRow').addEventListener('contextmenu',event=>{if(!isMaster||activeMainTab!=='environment')return;event.preventDefault();showGridMenu(event.clientX,event.clientY)});
-  $('gridExtent').value=grid.cols;$('gridCellSize').value=grid.cellSize;$('gridOpacity').value=grid.opacity;$('gridColorSwatch').style.background=grid.color||'#e1e5e8';$('gridCustomColor').value=grid.color||'#e1e5e8';
+  $('gridCellSize').value=grid.cellSize;$('gridOpacity').value=grid.opacity;$('gridColorSwatch').style.background=grid.color||'#e1e5e8';$('gridCustomColor').value=grid.color||'#e1e5e8';
 
   const neutral=state.creatures.filter(item=>item.category==='neutral');
   const players=state.creatures.filter(item=>item.category==='player');
@@ -853,7 +886,6 @@ function updateGridInline(){
   const el=$('gridLayer');const grid=state.grid;
   const w=grid.cols*grid.cellSize,h=grid.rows*grid.cellSize;
   el.style.left=grid.x+'px';el.style.top=grid.y+'px';el.style.width=w+'px';el.style.height=h+'px';
-  $('gridExtent').value=grid.cols;
   if(grid.type==='hex')el.style.backgroundImage=hexGridSvg(w,h,grid.cellSize,grid.color||'#e1e5e8');
   else el.style.backgroundSize=`${grid.cellSize}px ${grid.cellSize}px`;
 }
@@ -931,7 +963,7 @@ async function addNeutralCreature(){
   let image='';
   try{if($('neutralImage').files[0])image=(await readImage($('neutralImage').files[0],450)).data}
   catch(error){return toast('Не удалось загрузить изображение существа')}
-  const creature={id:uid(),name,category:'neutral',ownerId:null,ownerName:'',x:worldWidth()/2,y:worldHeight()/2,size:Number($('neutralSize').value)||52,image};
+  const creature={id:uid(),name,category:'neutral',ownerId:null,ownerName:'',x:worldWidth()/2,y:worldHeight()/2,sizeCategory:$('neutralSize').value||'medium',image};
   state.creatures.push(creature);selected={type:'creature',id:creature.id};$('neutralName').value='';$('neutralImage').value='';renderAll();broadcastState();
 }
 async function createPlayerHero(){
@@ -1155,22 +1187,19 @@ $('playerList').addEventListener('click',event=>{
 });
 
 /* -----------------------------
-   Настройки сетки: меняем число клеток, а не размер клетки
+   Размер клетки: шаг кнопок +/- равен 5 px.
+   Число клеток сетки при этом не меняется.
 ------------------------------ */
-function changeGridExtent(width){
+function changeGridCellSize(value){
   if(!isMaster||activeMainTab!=='environment')return;
-  const nextCols=clamp(Math.round(width),1,200);
-  const ratio=(Number(state.grid.rows)||18)/(Number(state.grid.cols)||24);
-  state.grid.cols=nextCols;
-  state.grid.rows=clamp(Math.round(nextCols*ratio),1,200);
-  state.grid.enabled=true;renderAll();broadcastState();
+  state.grid.cellSize=clamp(Math.round(Number(value)||50),10,200);
+  state.grid.enabled=true;
+  renderAll();
+  broadcastState();
 }
-$('gridExtent').addEventListener('change',()=>changeGridExtent(Number($('gridExtent').value)||1));
-$('gridPlus').addEventListener('click',()=>changeGridExtent(state.grid.cols+1));
-$('gridMinus').addEventListener('click',()=>changeGridExtent(Math.max(1,state.grid.cols-1)));
-$('gridCellSize').addEventListener('change',()=>{
-  if(!isMaster||activeMainTab!=='environment')return;state.grid.cellSize=clamp(Number($('gridCellSize').value)||50,10,200);renderAll();broadcastState();
-});
+$('gridCellSize').addEventListener('change',()=>changeGridCellSize($('gridCellSize').value));
+$('gridPlus').addEventListener('click',()=>changeGridCellSize(state.grid.cellSize+5));
+$('gridMinus').addEventListener('click',()=>changeGridCellSize(state.grid.cellSize-5));
 $('gridOpacity').addEventListener('input',()=>{
   if(!isMaster||activeMainTab!=='environment')return;state.grid.opacity=clamp(Number($('gridOpacity').value),0,100);$('gridLayer').style.opacity=String(state.grid.opacity/100);
 });
